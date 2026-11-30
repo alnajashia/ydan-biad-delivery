@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../domain/entities/delivery_task.dart';
+import '../widgets/delivery_chrome.dart';
+
+/// «سعر النظام» — the system price the customer will see in the app.
+class SystemPriceScreen extends StatelessWidget {
+  const SystemPriceScreen({
+    super.key,
+    required this.task,
+    required this.totalWeightKg,
+  });
+
+  final DeliveryTask task;
+  final double totalWeightKg;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DeliveryScaffold(
+      title: 'سعر النظام',
+      header: Text(
+        '#${task.id}',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      bottom: AppButton(
+        label: 'تأكيد',
+        height: 52,
+        onPressed: () => Navigator.of(context).pop(true),
+      ),
+      children: [
+        Text(
+          'تفاصيل التسعير',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        DeliveryCard(
+          child: Column(
+            children: [
+              _PriceRow(label: 'المسار', value: task.routeLabel),
+              _PriceRow(
+                label: 'الوزن الإجمالي',
+                value: '${totalWeightKg.toStringAsFixed(2)} كجم',
+              ),
+              _PriceRow(
+                label: 'عدد الطرود',
+                value: '${task.parcels.length}',
+              ),
+              _PriceRow(
+                label: 'رسوم الشحن',
+                value: '${formatRial(task.shippingFeeRial)} ريال',
+              ),
+              _PriceRow(
+                label: 'رسوم الاستلام من العنوان',
+                value: '${formatRial(task.pickupFeeRial)} ريال',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'الإجمالي',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '${formatRial(task.totalFeeRial)} ريال',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: AppColors.secondaryLight,
+            borderRadius: AppRadius.borderLg,
+            border: Border.all(color: AppColors.secondary),
+          ),
+          child: Text(
+            'سيظهر هذا السعر للعميل على التطبيق',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: AppColors.secondaryDark,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  const _PriceRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: theme.textTheme.bodyLarge),
+          Text(value, style: theme.textTheme.bodyLarge),
+        ],
+      ),
+    );
+  }
+}

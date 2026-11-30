@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../domain/entities/delivery_task.dart';
+import '../widgets/delivery_chrome.dart';
+
+/// «التحقق من الطرود» — the courier ticks every declared parcel.
+/// Returns the set of verified parcel ids when «تم التحقق» is pressed.
+class ParcelVerificationScreen extends StatefulWidget {
+  const ParcelVerificationScreen({
+    super.key,
+    required this.task,
+    required this.initiallyVerified,
+  });
+
+  final DeliveryTask task;
+  final Set<int> initiallyVerified;
+
+  @override
+  State<ParcelVerificationScreen> createState() =>
+      _ParcelVerificationScreenState();
+}
+
+class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
+  late final Set<int> _verified = {...widget.initiallyVerified};
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = widget.task.parcels.length;
+    final done = _verified.length;
+    return DeliveryScaffold(
+      title: 'التحقق من الطرود',
+      header: Column(
+        children: [
+          Text(
+            '#${widget.task.id}',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'تم التحقق من $done من $total',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: AppRadius.borderPill,
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : done / total,
+              minHeight: 10,
+              backgroundColor: AppColors.surfaceMuted,
+              color: AppColors.secondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'يرجى التحقق من جميع الطرود المعلنة',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+      bottom: AppButton(
+        label: 'تم التحقق',
+        height: 52,
+        onPressed: done == total
+            ? () => Navigator.of(context).pop(_verified)
+            : null,
+      ),
+      children: [
+        for (final parcel in widget.task.parcels) ...[
+          _ParcelVerifyCard(
+            parcel: parcel,
+            verified: _verified.contains(parcel.id),
+            onToggle: () => setState(() {
+              if (!_verified.add(parcel.id)) _verified.remove(parcel.id);
+            }),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ],
+    );
+  }
+}
+
+class _ParcelVerifyCard extends StatelessWidget {
+  const _ParcelVerifyCard({
+    required this.parcel,
+    required this.verified,
+    required this.onToggle,
+  });
+
+  final DeliveryParcel parcel;
+  final bool verified;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(
+      children: [
+        DeliveryCard(
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: onToggle,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: verified ? AppColors.secondary : AppColors.black,
+                  ),
+                  child: const Icon(Icons.check, color: AppColors.white),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      parcel.typeLabel,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      parcel.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: verified
+                      ? AppColors.secondary
+                      : AppColors.surfaceMuted,
+                  borderRadius: AppRadius.borderMd,
+                ),
+                child: Icon(
+                  parcelTileIcon,
+                  size: 40,
+                  color: verified ? AppColors.white : AppColors.black,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          child: ParcelIndexChip(index: parcel.id),
+        ),
+      ],
+    );
+  }
+}
