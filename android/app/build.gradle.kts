@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ydan_biad"
+    namespace = "com.alnajashia.ydan_biad_delivery"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
