@@ -97,7 +97,7 @@ class SystemPriceScreen extends StatelessWidget {
             'سيظهر هذا السعر للعميل على التطبيق',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.secondaryDark,
+              color: AppColors.secondaryTextOnLight,
               fontWeight: FontWeight.w700,
             ),
           ),

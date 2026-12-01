@@ -38,6 +38,10 @@ void main() {
   testWidgets('weights screen totals the initial weights to 6.80 kg',
       (tester) async {
     await tester.pumpWidget(_wrap(const ParcelWeightsScreen(task: task)));
+    // The summary card sits below the fold in the test viewport; the
+    // ListView builds it lazily, so scroll it into view first.
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
     expect(find.text('6.80 كجم'), findsOneWidget);
   });
 
@@ -72,6 +76,33 @@ void main() {
     expect(find.text('تفاصيل طلب التسليم'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(startButton().onPressed, isNotNull);
+  });
+
+  testWidgets(
+      'details text stays dark-on-white even under a dark ambient theme',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.light(),
+        darkTheme: ThemeData.dark(),
+        themeMode: ThemeMode.dark,
+        locale: const Locale('ar'),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: DeliveryTaskDetailsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    final title = tester.widget<Text>(find.text('تفاصيل طلب التسليم'));
+    // The forced light theme must win: near-black, not the dark theme's
+    // near-white (the on-device unreadable-text bug).
+    expect(title.style?.color, isNot(const Color(0xFFF5F5F4)));
+    final context = tester.element(find.text('تفاصيل طلب التسليم'));
+    expect(
+      Theme.of(context).brightness,
+      Brightness.light,
+    );
   });
 
   testWidgets('price screen shows the 4,500 rial total', (tester) async {

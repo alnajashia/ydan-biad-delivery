@@ -93,7 +93,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                     ),
                     child: const Icon(
                       Icons.key_outlined,
-                      color: AppColors.secondaryDark,
+                      color: AppColors.secondaryTextOnLight,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -165,7 +165,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
             'تم الاستلام من العميل',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.secondaryDark,
+              color: AppColors.secondaryTextOnLight,
               fontWeight: FontWeight.w700,
             ),
           ),

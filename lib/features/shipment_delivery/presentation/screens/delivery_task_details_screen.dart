@@ -127,7 +127,7 @@ class _DeliveryTaskDetailsScreenState
             child: Text(
               _delivered ? 'تم التسليم' : 'بانتظار التسليم',
               style: theme.textTheme.titleSmall?.copyWith(
-                color: AppColors.secondaryDark,
+                color: AppColors.secondaryTextOnLight,
                 fontWeight: FontWeight.w700,
               ),
             ),

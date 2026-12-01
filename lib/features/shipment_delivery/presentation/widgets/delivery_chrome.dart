@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_spacing.dart';
 
 /// Scaffold shared by every ShipmentDelivery screen: white surface,
@@ -25,7 +26,12 @@ class DeliveryScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // These screens are designed light-only (white surfaces). Force the
+    // light text theme so a device in dark mode never renders the
+    // near-white dark-theme text on the white background.
+    return Theme(
+      data: AppTheme.light,
+      child: Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
         backgroundColor: AppColors.white,
@@ -75,6 +81,7 @@ class DeliveryScaffold extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -181,7 +188,7 @@ class DeliveryMapPreview extends StatelessWidget {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     backgroundColor: AppColors.white,
-                    foregroundColor: AppColors.secondaryDark,
+                    foregroundColor: AppColors.secondaryTextOnLight,
                     side: const BorderSide(color: AppColors.secondary),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.borderMd,

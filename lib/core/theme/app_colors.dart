@@ -13,6 +13,10 @@ abstract final class AppColors {
 
   static const Color secondary = Color(0xFF21C7B1);
   static const Color secondaryDark = Color(0xFF149E8B);
+
+  /// Dark teal for TEXT on white / [secondaryLight] surfaces — the plain
+  /// [secondaryDark] is only ~3:1 there; this one passes contrast.
+  static const Color secondaryTextOnLight = Color(0xFF0B6E5F);
   static const Color secondaryLight = Color(0xFFDFF7F3);
   static const Color onSecondary = Color(0xFFFFFFFF);
 
