@@ -1,0 +1,168 @@
+{
+  "@@locale": "en",
+  "@deliveredParcelsToRecipient": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@kgValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@parcelsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@receivedParcelsFromSender": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@rialValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@verifiedCountOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "activeStatus": "Active",
+  "addressSection": "Address",
+  "appTitle": "Ydan Biad for Couriers",
+  "branchHandoverCode": "Branch handover confirmation code",
+  "branchHandoverHint": "Give this code to the branch employee when you hand the shipment over to the branch",
+  "checkLocationHint": "Please make sure you are at the correct location to continue",
+  "codeHint": "Enter the code",
+  "codeLabel": "Verification code",
+  "codeRequired": "Enter the verification code",
+  "confirmButton": "Confirm",
+  "confirmDeliveryAction": "Confirm delivery",
+  "copiedToClipboard": "Code copied",
+  "customerSection": "Customer",
+  "deliverShipmentButton": "Deliver shipment",
+  "deliveredParcelsToRecipient": "{count} parcels delivered to the recipient",
+  "deliveredSuccess": "The shipment was delivered to the recipient successfully",
+  "deliveredTitle": "Shipment delivery",
+  "deliveryAddressTitle": "Delivery address",
+  "deliveryAppointment": "Delivery appointment",
+  "deliveryCodeHint": "Enter the verification code the recipient gives you when you hand them the shipment",
+  "deliveryCodeTitle": "Delivery confirmation",
+  "deliveryFeeLabel": "Home delivery fee",
+  "deliveryTab": "Deliveries",
+  "detailsDeliveryTitle": "Delivery request details",
+  "detailsPickupTitle": "Pickup request details",
+  "emptyDeliveryTasks": "No delivery tasks are assigned to you right now",
+  "emptyNotifications": "No notifications yet",
+  "emptyPickupTasks": "No pickup tasks are assigned to you right now",
+  "finalPrice": "Final price",
+  "finishButton": "Finish",
+  "genericError": "Something went wrong. Please try again.",
+  "kgValue": "{value} kg",
+  "languageLabel": "Language",
+  "locationTitle": "Location",
+  "loginButton": "Log in",
+  "loginErrorNotActive": "Your account is not activated yet. Contact the administration to activate it.",
+  "loginErrorNotCourier": "This app is for couriers only. Your account is not a courier account.",
+  "loginSubtitle": "Log in with your courier account to follow your tasks",
+  "loginTitle": "Log in",
+  "logoutButton": "Log out",
+  "mapTitle": "Location on the map",
+  "markAllRead": "Mark all as read",
+  "nameLabel": "Name",
+  "navNotifications": "Notifications",
+  "navProfile": "My account",
+  "navTasks": "Tasks",
+  "nextButton": "Next",
+  "noCoordinates": "No coordinates are available for this address",
+  "notesLabel": "Notes",
+  "notificationsTitle": "Notifications",
+  "orderStatus": "Order status",
+  "parcelTypeBooks": "Books",
+  "parcelTypeClothes": "Clothes",
+  "parcelTypeCosmetics": "Cosmetics",
+  "parcelTypeDocuments": "Documents",
+  "parcelTypeElectronics": "Electronics",
+  "parcelTypeFood": "Food",
+  "parcelTypeFurniture": "Furniture",
+  "parcelTypeMedicine": "Medicine",
+  "parcelTypeOther": "Other",
+  "parcelTypeParcel": "Parcel",
+  "parcelTypeToys": "Toys",
+  "parcelsCount": "{count} parcels",
+  "parcelsCountLabel": "Parcels count",
+  "parcelsDetails": "Parcel details",
+  "parcelsSection": "Parcels",
+  "passwordHint": "Enter your password",
+  "passwordLabel": "Password",
+  "passwordRequired": "Enter the password",
+  "phoneHint": "7XX XXX XXX",
+  "phoneInvalid": "Enter a valid Yemeni phone number starting with 7",
+  "phoneLabel": "Phone number",
+  "phoneRequired": "Enter the phone number",
+  "pickupAddressTitle": "Pickup address",
+  "pickupAppointment": "Pickup appointment",
+  "pickupCodeHint": "Enter the verification code the sender gives you when you pick the shipment up from them",
+  "pickupCodeTitle": "Pickup confirmation",
+  "pickupPersonLabel": "Person at pickup",
+  "pickupTab": "Pickups",
+  "priceNoteCustomer": "This price will be shown to the customer in the app",
+  "pricingDetails": "Pricing details",
+  "profileTitle": "My account",
+  "receivedParcelsFromSender": "{count} parcels received from the sender",
+  "receivedStatusDone": "Received from the customer",
+  "receivedSuccess": "The shipment was received successfully",
+  "receivedTitle": "Shipment pickup",
+  "receiverBranchLabel": "Receiving branch",
+  "recipientLabel": "Recipient",
+  "recipientSection": "Recipient",
+  "rialValue": "{value} YER",
+  "roleCourier": "Courier",
+  "routeLabel": "Route",
+  "senderBranchLabel": "Sending branch",
+  "shipmentNumber": "Shipment no.",
+  "showOnMap": "Show on map",
+  "slotAfternoon": "Afternoon",
+  "slotEvening": "Evening",
+  "slotMorning": "Morning",
+  "startDeliveryMission": "Start delivery mission",
+  "startPickupMission": "Start pickup mission",
+  "statusAwaitingDelivery": "Awaiting delivery",
+  "statusAwaitingPickup": "Awaiting pickup",
+  "statusDelivered": "Delivered",
+  "statusLabel": "Status",
+  "statusOutForDelivery": "Out for delivery",
+  "systemPriceTitle": "System price",
+  "tasksTitle": "My tasks",
+  "themeLabel": "Appearance",
+  "totalLabel": "Total",
+  "totalParcels": "Total parcels",
+  "totalWeight": "Total weight",
+  "verifiedButton": "Verified",
+  "verifiedCountOf": "Verified {done} of {total}",
+  "verifyAllDeclaredHint": "Please verify all declared parcels",
+  "verifyAllParcelsHint": "All parcels must be verified as present",
+  "verifyParcelsTitle": "Parcel verification",
+  "viewOnMapButton": "View location on the map",
+  "weighEachHint": "Weigh each parcel and enter its actual weight",
+  "weightsDoneButton": "Weights entered",
+  "weightsTitle": "Parcel weights"
+}

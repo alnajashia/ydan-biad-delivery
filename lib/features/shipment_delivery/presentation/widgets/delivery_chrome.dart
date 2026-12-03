@@ -6,6 +6,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_spacing.dart';
 
+/// The parcel glyph used by every parcel tile in the flow.
+const IconData parcelTileIcon = Icons.inventory_2_outlined;
+
 /// Scaffold shared by every ShipmentDelivery screen: white surface,
 /// centred title, RTL back arrow at the top — exactly as the designs.
 class DeliveryScaffold extends StatelessWidget {
