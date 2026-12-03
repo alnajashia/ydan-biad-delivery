@@ -1,0 +1,225 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:ydan_biad_delivery/core/constants/app_enums.dart';
+import 'package:ydan_biad_delivery/core/errors/failure.dart';
+import 'package:ydan_biad_delivery/core/utils/result.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/domain/entities/delivery_task.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/domain/repositories/courier_repository.dart';
+import 'package:ydan_biad_delivery/l10n/app_localizations.dart';
+
+/// A pickup task exactly as `GET /courier/tasks/{id}` returns it
+/// (shipment #12525 from the designs, as real backend JSON).
+Map<String, dynamic> pickupTaskJson() => {
+  'id': 12525,
+  'tracking_number': 'YB-12525',
+  'status': 'pending',
+  'task_kind': 'pickup',
+  'pickup_courier_id': 7,
+  'delivery_courier_id': null,
+  'recipient_name': 'محمد الحداد',
+  'recipient_phone': '777123456',
+  'recipient_alt_phone': null,
+  'pickup_person': 'عبدالله جعفر',
+  'pickup_area_name': 'صنعاء - حراز',
+  'pickup_address': 'شارع حدة، جوار سوبر ماركت المدينة',
+  'pickup_latitude': 15.3694,
+  'pickup_longitude': 44.1910,
+  'sender_branch': {'id': 1, 'name': 'صنعاء'},
+  'receiver_branch': {'id': 2, 'name': 'تعز'},
+  'total_weight': 6.8,
+  'total_price': 4500,
+  'delivery_fee': null,
+  'parcels_count': 3,
+  'notes': null,
+  'schedule': {
+    'schedule_type': 'pickup',
+    'scheduled_date': '2026-12-04',
+    'time_slot': 'morning',
+    'notes': null,
+  },
+  'parcels': [
+    {
+      'id': 1,
+      'type_code': 'electronics',
+      'description': 'هاتف محمول',
+      'item_count': 1,
+      'weight': 2.5,
+      'is_fragile': true,
+      'has_chemicals': false,
+      'sensitivity_level': 1,
+      'verified_at': null,
+    },
+    {
+      'id': 2,
+      'type_code': 'clothes',
+      'description': 'ملابس شتوية',
+      'item_count': 3,
+      'weight': 1.8,
+      'is_fragile': false,
+      'has_chemicals': false,
+      'sensitivity_level': 0,
+      'verified_at': null,
+    },
+    {
+      'id': 3,
+      'type_code': 'documents',
+      'description': 'أوراق رسمية',
+      'item_count': 1,
+      'weight': 2.5,
+      'is_fragile': false,
+      'has_chemicals': false,
+      'sensitivity_level': 0,
+      'verified_at': null,
+    },
+  ],
+};
+
+/// A delivery task as `GET /courier/tasks/{id}` returns it.
+Map<String, dynamic> deliveryTaskJson() => {
+  'id': 12526,
+  'tracking_number': 'YB-12526',
+  'status': 'arrived_at_destination_branch',
+  'task_kind': 'delivery',
+  'pickup_courier_id': null,
+  'delivery_courier_id': 7,
+  'recipient_name': 'عبدالله جعفر',
+  'recipient_phone': '777987654',
+  'recipient_alt_phone': null,
+  'sender_branch': {'id': 1, 'name': 'صنعاء'},
+  'receiver_branch': {'id': 2, 'name': 'تعز'},
+  'total_weight': 1.2,
+  'total_price': 2000,
+  'delivery_fee': 500,
+  'parcels_count': 1,
+  'notes': null,
+  'delivery_address': {
+    'source': 'custom',
+    'city': 'تعز',
+    'district': 'الحوبان',
+    'address_details': 'جوار الجامعة الوطنية',
+    'latitude': 13.5789,
+    'longitude': 44.0213,
+  },
+  'schedule': {
+    'schedule_type': 'delivery',
+    'scheduled_date': '2026-12-04',
+    'time_slot': 'afternoon',
+    'notes': null,
+  },
+  'parcels': [
+    {
+      'id': 9,
+      'type_code': 'parcel',
+      'description': 'طرد عام',
+      'item_count': 1,
+      'weight': 1.2,
+      'is_fragile': false,
+      'has_chemicals': false,
+      'sensitivity_level': 0,
+      'verified_at': '2026-12-03T10:00:00.000000Z',
+    },
+  ],
+};
+
+DeliveryTask pickupTask() => DeliveryTask.fromJson(pickupTaskJson());
+DeliveryTask deliveryTask() => DeliveryTask.fromJson(deliveryTaskJson());
+
+/// In-memory [CourierRepository] for widget tests: serves the
+/// fixture tasks, records the mutating calls, and can be told to
+/// fail the list call.
+class FakeCourierRepository implements CourierRepository {
+  FakeCourierRepository({List<DeliveryTask>? tasks})
+    : seedTasks = tasks ?? [pickupTask(), deliveryTask()];
+
+  final List<DeliveryTask> seedTasks;
+  Failure? listFailure;
+
+  String? verifyPickupCode;
+  int? verifyPickupId;
+  int? startDeliveryId;
+  String? verifyDeliveryCode;
+  int? verifyDeliveryId;
+
+  @override
+  Future<Result<CourierTaskPage>> tasks({
+    CourierTaskKind? kind,
+    ShipmentStatus? status,
+    int page = 1,
+  }) async {
+    if (listFailure != null) return ResultFailure(listFailure!);
+    final filtered = [
+      for (final t in seedTasks)
+        if (kind == null || t.kind == kind) t,
+    ];
+    return Success(
+      CourierTaskPage(
+        items: filtered,
+        counts: {
+          'all': seedTasks.length,
+          'pickup': seedTasks.where((t) => t.isPickup).length,
+          'delivery': seedTasks.where((t) => !t.isPickup).length,
+        },
+        currentPage: 1,
+        lastPage: 1,
+        total: filtered.length,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<DeliveryTask>> task(int id) async {
+    final found = seedTasks.where((t) => t.id == id);
+    if (found.isEmpty) {
+      return const ResultFailure(ServerFailure('المهمة غير موجودة'));
+    }
+    return Success(found.first);
+  }
+
+  @override
+  Future<Result<PickupVerificationResult>> verifyPickup(
+    int id,
+    String code,
+  ) async {
+    verifyPickupId = id;
+    verifyPickupCode = code;
+    if (code != '1234') {
+      return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
+    }
+    return Success(
+      PickupVerificationResult(
+        task: pickupTask(),
+        branchConfirmationCode: '998877',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<DeliveryTask>> startDelivery(int id) async {
+    startDeliveryId = id;
+    return Success(deliveryTask());
+  }
+
+  @override
+  Future<Result<DeliveryTask>> verifyDelivery(int id, String code) async {
+    verifyDeliveryId = id;
+    verifyDeliveryCode = code;
+    if (code != '4321') {
+      return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
+    }
+    return Success(deliveryTask());
+  }
+}
+
+/// Wraps a screen the way the real app does: Arabic locale, RTL,
+/// gen-l10n delegates, brand-ish MaterialApp.
+Widget wrapScreen(Widget child) => MaterialApp(
+  locale: const Locale('ar'),
+  supportedLocales: const [Locale('ar'), Locale('en')],
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  home: child,
+);
