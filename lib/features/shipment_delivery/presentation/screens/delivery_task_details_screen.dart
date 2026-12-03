@@ -1,27 +1,42 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../../../core/constants/app_enums.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/delivery_task.dart';
+import '../../domain/repositories/courier_repository.dart';
 import '../widgets/delivery_chrome.dart';
 import 'location_screen.dart';
 import 'parcel_verification_screen.dart';
 import 'parcel_weights_screen.dart';
 import 'shipment_received_screen.dart';
 import 'system_price_screen.dart';
+import 'verification_code_screen.dart';
 
-/// «تفاصيل طلب التسليم» — the courier's home screen and the hub of the
-/// ShipmentDelivery flow:
+/// Task detail — loaded fresh from GET /courier/tasks/{id} so the
+/// parcels, schedule and branches are the server's, not the list's.
 ///
-/// verify parcels ←→ this screen → start mission → pickup location →
-/// weights → system price → received success → delivery location →
-/// delivered (back here, marked done).
+/// Pickup: «تفاصيل الطرود» opens parcel verification; once every
+/// parcel is ticked, «بدء مهمة الاستلام» runs location → weights →
+/// system price → sender code → success (branch handover code).
+/// Delivery: «بدء مهمة التوصيل» runs location → start-delivery →
+/// recipient code → success.
 class DeliveryTaskDetailsScreen extends StatefulWidget {
-  const DeliveryTaskDetailsScreen({super.key, this.task = DeliveryTask.sample});
+  const DeliveryTaskDetailsScreen({
+    super.key,
+    required this.task,
+    this.repository,
+  });
 
+  /// The task as shown in the list (seed while the detail loads).
   final DeliveryTask task;
+
+  /// Injectable for tests; defaults to the DI-registered repository.
+  final CourierRepository? repository;
 
   @override
   State<DeliveryTaskDetailsScreen> createState() =>
@@ -30,355 +45,490 @@ class DeliveryTaskDetailsScreen extends StatefulWidget {
 
 class _DeliveryTaskDetailsScreenState
     extends State<DeliveryTaskDetailsScreen> {
-  Set<int> _verified = {};
-  bool _delivered = false;
+  late final CourierRepository _repository =
+      widget.repository ?? sl<CourierRepository>();
+  late DeliveryTask _task = widget.task;
+  bool _loading = true;
+  String? _error;
+  bool _busy = false;
+  Set<int> _verifiedIds = {};
 
-  bool get _allVerified => _verified.length == widget.task.parcels.length;
-
-  Future<void> _openVerification() async {
-    final result = await Navigator.of(context).push<Set<int>>(
-      MaterialPageRoute(
-        builder: (_) => ParcelVerificationScreen(
-          task: widget.task,
-          initiallyVerified: _verified,
-        ),
-      ),
-    );
-    if (result != null && mounted) setState(() => _verified = result);
+  @override
+  void initState() {
+    super.initState();
+    _seedVerified(widget.task);
+    _loadDetail();
   }
 
-  Future<void> _startMission() async {
-    final nav = Navigator.of(context);
-    final toWeights = await nav.push<bool>(
+  void _seedVerified(DeliveryTask task) {
+    _verifiedIds = {
+      for (final parcel in task.parcels)
+        if (parcel.isVerified) parcel.id,
+    };
+  }
+
+  Future<void> _loadDetail() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await _repository.task(widget.task.id);
+    if (!mounted) return;
+    result.fold(
+      (failure) => setState(() {
+        _loading = false;
+        _error = failure.message;
+      }),
+      (task) => setState(() {
+        _task = task;
+        _seedVerified(task);
+        _loading = false;
+      }),
+    );
+  }
+
+  bool get _allVerified =>
+      _task.parcels.isNotEmpty && _verifiedIds.length >= _task.parcels.length;
+
+  Future<void> _openVerification() async {
+    final verified = await Navigator.of(context).push<Set<int>>(
       MaterialPageRoute(
-        builder: (_) => LocationScreen(
-          task: widget.task,
-          kind: DeliveryLocationKind.pickup,
+        builder: (_) => ParcelVerificationScreen(
+          task: _task,
+          initiallyVerified: _verifiedIds,
         ),
       ),
     );
-    if (toWeights != true || !mounted) return;
+    if (verified != null && mounted) {
+      setState(() => _verifiedIds = verified);
+    }
+  }
 
-    final totalWeight = await nav.push<double>(
+  Future<void> _startPickupFlow() async {
+    final task = _task;
+    final located = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ParcelWeightsScreen(task: widget.task),
+        builder: (_) =>
+            LocationScreen(task: task, kind: DeliveryLocationKind.pickup),
       ),
+    );
+    if (located != true || !mounted) return;
+
+    final totalWeight = await Navigator.of(context).push<double>(
+      MaterialPageRoute(builder: (_) => ParcelWeightsScreen(task: task)),
     );
     if (totalWeight == null || !mounted) return;
 
-    final confirmed = await nav.push<bool>(
+    final priced = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => SystemPriceScreen(
-          task: widget.task,
-          totalWeightKg: totalWeight,
-        ),
+        builder: (_) =>
+            SystemPriceScreen(task: task, totalWeightKg: totalWeight),
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (priced != true || !mounted) return;
 
-    final received = await nav.push<bool>(
+    String? branchCode;
+    final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ShipmentReceivedScreen(
-          task: widget.task,
-          totalWeightKg: totalWeight,
+        builder: (_) => VerificationCodeScreen(
+          task: task,
+          isPickup: true,
+          onSubmit: (code) async {
+            final result = await _repository.verifyPickup(task.id, code);
+            final failure = result.failureOrNull;
+            if (failure != null) return failure.message;
+            branchCode = result.valueOrNull?.branchConfirmationCode;
+            return null;
+          },
+          successBuilder: (_) => ShipmentReceivedScreen(
+            task: task,
+            totalWeightKg: totalWeight,
+            branchConfirmationCode: branchCode ?? '',
+          ),
         ),
       ),
     );
-    if (received != true || !mounted) return;
+    if (done == true && mounted) Navigator.of(context).pop(true);
+  }
 
-    final deliveredNow = await nav.push<bool>(
+  Future<void> _startDeliveryFlow() async {
+    var task = _task;
+    final located = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => LocationScreen(
-          task: widget.task,
-          kind: DeliveryLocationKind.delivery,
-        ),
+        builder: (_) =>
+            LocationScreen(task: task, kind: DeliveryLocationKind.delivery),
       ),
     );
-    if (deliveredNow == true && mounted) {
-      setState(() => _delivered = true);
+    if (located != true || !mounted) return;
+
+    if (task.status != ShipmentStatus.outForDelivery) {
+      setState(() => _busy = true);
+      final result = await _repository.startDelivery(task.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final failure = result.failureOrNull;
+      if (failure != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(failure.message)));
+        return;
+      }
+      task = result.valueOrNull ?? task;
+      setState(() => _task = task);
     }
+    if (!mounted) return;
+
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VerificationCodeScreen(
+          task: task,
+          isPickup: false,
+          onSubmit: (code) async {
+            final result = await _repository.verifyDelivery(task.id, code);
+            return result.failureOrNull?.message;
+          },
+          successBuilder: (_) => ShipmentDeliveredScreen(task: task),
+        ),
+      ),
+    );
+    if (done == true && mounted) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final task = widget.task;
-    return DeliveryScaffold(
-      title: 'تفاصيل طلب التسليم',
-      showBack: false,
-      header: Column(
-        children: [
-          Text(
-            '#${task.id}',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.secondaryLight,
-              borderRadius: AppRadius.borderMd,
-            ),
-            child: Text(
-              _delivered ? 'تم التسليم' : 'بانتظار التسليم',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: AppColors.secondaryTextOnLight,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+    final l10n = context.l10n;
+    final task = _task;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          task.isPickup ? l10n.detailsPickupTitle : l10n.detailsDeliveryTitle,
+        ),
+        centerTitle: true,
       ),
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'يجب التحقق من تواجد جميع الطرود',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AppButton(
-            label: _delivered ? 'تم تسليم الشحنة' : 'بدء مهمة التوصيل',
-            height: 52,
-            onPressed: (_allVerified && !_delivered) ? _startMission : null,
-          ),
-        ],
-      ),
-      children: [
-        // Branch pickup confirmation code
-        DeliveryCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const PeachIconCircle(icon: Icons.key_outlined),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'رمز تأكيد الاستلام من الفرع',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        Text(
-                          task.branchConfirmationCode,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.copy_outlined,
-                      color: AppColors.primary,
-                    ),
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: task.branchConfirmationCode),
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(content: Text('تم نسخ الرمز')),
-                          );
-                      }
-                    },
-                  ),
-                ],
+      body: _loading
+          ? const AppLoading()
+          : _error != null
+          ? AppErrorView(message: _error!, onRetry: _loadDetail)
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
-              const Divider(height: AppSpacing.xl),
-              Text(
-                'اعط هذا الرمز لموظف الفرع عند استلام الشحنة منه للتأكيد '
-                'انك قمت باستلام الشحنة',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // Recipient
-        DeliveryCard(
-          child: Row(
-            children: [
-              const PeachIconCircle(icon: Icons.person_outline),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      task.recipientName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(task.recipientPhone, style: theme.textTheme.bodyLarge),
-                  ],
-                ),
-              ),
-              const Icon(Icons.phone_in_talk_outlined, color: AppColors.primary),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // Delivery address
-        DeliveryCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'عنوان التسليم',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                task.addressCity,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                task.addressDetails,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              InkWell(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LocationScreen(
-                      task: task,
-                      kind: DeliveryLocationKind.delivery,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      'عرض على الخريطة',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // Delivery time
-        DeliveryCard(
-          child: Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: AppColors.primary,
-                size: 30,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'موعد التسليم',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(task.deliveryDateLabel),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(task.deliveryTimeLabel),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // Parcels — opens verification
-        InkWell(
-          onTap: _delivered ? null : _openVerification,
-          borderRadius: AppRadius.borderLg,
-          child: DeliveryCard(
-            child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'تفاصيل الطرود',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        task.parcelsSummaryLabel,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                _SummaryCard(task: task),
+                const SizedBox(height: AppSpacing.lg),
+                _PartyCard(task: task),
+                const SizedBox(height: AppSpacing.lg),
+                _AddressCard(task: task),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  l10n.parcelsSection,
+                  style: context.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                if (_allVerified)
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.secondary,
+                const SizedBox(height: AppSpacing.sm),
+                if (task.isPickup)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: InkWell(
+                      borderRadius: AppRadius.borderLg,
+                      onTap: _openVerification,
+                      child: DeliveryCard(
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.fact_check_outlined,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                l10n.parcelsDetails,
+                                style: context.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (_allVerified)
+                              const Icon(
+                                Icons.check_circle,
+                                color: AppColors.secondary,
+                              )
+                            else
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                                color: AppColors.textSecondary,
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: const Icon(Icons.check, color: AppColors.white),
+                  ),
+                ...task.parcels.map(
+                  (parcel) => Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: DeliveryCard(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            parcelTileIcon,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  parcel.typeLabel,
+                                  style: context.textTheme.titleSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                                if (parcel.description.isNotEmpty)
+                                  Text(
+                                    parcel.description,
+                                    style: context.textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            l10n.kgValue(
+                              parcel.weightKg.toStringAsFixed(2),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (task.notes != null && task.notes!.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    l10n.notesLabel,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  DeliveryCard(child: Text(task.notes!)),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+                if (task.isPickup)
+                  AppButton(
+                    label: l10n.startPickupMission,
+                    height: 52,
+                    icon: Icons.play_arrow_rounded,
+                    onPressed: _allVerified ? _startPickupFlow : null,
                   )
                 else
-                  const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 20,
-                    color: AppColors.textSecondary,
+                  AppButton(
+                    label: task.status == ShipmentStatus.outForDelivery
+                        ? l10n.confirmDeliveryAction
+                        : l10n.startDeliveryMission,
+                    height: 52,
+                    icon: Icons.local_shipping_outlined,
+                    isLoading: _busy,
+                    onPressed: _busy ? null : _startDeliveryFlow,
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.task});
+
+  final DeliveryTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = context.textTheme;
+    return DeliveryCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.shipmentNumber} #${task.id}',
+                  style: theme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryLight,
+                  borderRadius: AppRadius.borderMd,
+                ),
+                child: Text(
+                  task.statusLabel(l10n),
+                  style: theme.labelMedium?.copyWith(
+                    color: AppColors.secondaryTextOnLight,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          if (task.routeLabel.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              '${l10n.routeLabel}: ${task.routeLabel}',
+              style: theme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          if (task.parcels.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              task.parcelsSummaryLabel(l10n),
+              style: theme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          const Divider(height: AppSpacing.lg),
+          if (task.deliveryDateLabel.isNotEmpty)
+            _InfoRow(
+              label: task.isPickup
+                  ? l10n.pickupAppointment
+                  : l10n.deliveryAppointment,
+              value:
+                  '${task.deliveryDateLabel}'
+                  '${task.timeSlotLabel(l10n).isEmpty ? '' : ' - ${task.timeSlotLabel(l10n)}'}',
+            ),
+          _InfoRow(
+            label: l10n.parcelsCountLabel,
+            value: l10n.parcelsCount(task.parcelCount),
+          ),
+          _InfoRow(
+            label: l10n.totalWeight,
+            value: l10n.kgValue(task.totalWeightKg.toStringAsFixed(2)),
+          ),
+          _InfoRow(
+            label: l10n.totalLabel,
+            value: l10n.rialValue(formatRial(task.totalPriceRial)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PartyCard extends StatelessWidget {
+  const _PartyCard({required this.task});
+
+  final DeliveryTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = context.textTheme;
+    final name = task.isPickup
+        ? (task.pickupPerson ?? task.recipientName)
+        : task.recipientName;
+    return DeliveryCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            task.isPickup ? l10n.customerSection : l10n.recipientSection,
+            style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InfoRow(label: l10n.nameLabel, value: name),
+          _InfoRow(label: l10n.phoneLabel, value: task.recipientPhone),
+          if (!task.isPickup && task.recipientAltPhone != null)
+            _InfoRow(
+              label: l10n.phoneLabel,
+              value: task.recipientAltPhone!,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddressCard extends StatelessWidget {
+  const _AddressCard({required this.task});
+
+  final DeliveryTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = context.textTheme;
+    return DeliveryCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            task.isPickup ? l10n.pickupAddressTitle : l10n.deliveryAddressTitle,
+            style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (task.addressCity.isNotEmpty)
+            Text(
+              task.addressCity,
+              style: theme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          if (task.addressDetails.isNotEmpty)
+            Text(
+              task.addressDetails,
+              style: theme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
+          Text(
+            value,
+            style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
     );
   }
 }

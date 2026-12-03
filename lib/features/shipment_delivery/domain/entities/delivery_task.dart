@@ -1,96 +1,317 @@
-import 'package:flutter/material.dart';
+import '../../../../core/constants/app_enums.dart';
+import '../../../../l10n/app_localizations.dart';
 
-/// One parcel inside a delivery task, as shown in «التحقق من الطرود».
+/// One parcel inside a courier task, parsed from the backend's
+/// `ParcelResource` (`GET /courier/tasks/{id}` → `shipment.parcels`).
 class DeliveryParcel {
   const DeliveryParcel({
     required this.id,
-    required this.typeLabel,
+    required this.typeCode,
     required this.description,
-    required this.initialWeightKg,
+    required this.itemCount,
+    required this.weightKg,
+    this.isFragile = false,
+    this.hasChemicals = false,
+    this.sensitivityLevel = 0,
+    this.verifiedAt,
   });
 
   final int id;
-  final String typeLabel;
+
+  /// Backend `type_code` (documents, electronics, clothes, …).
+  final String typeCode;
   final String description;
-  final double initialWeightKg;
+  final int itemCount;
+
+  /// The weight declared for this parcel (kg) — the weights screen
+  /// starts from it and lets the courier correct it.
+  final double weightKg;
+  final bool isFragile;
+  final bool hasChemicals;
+  final int sensitivityLevel;
+  final DateTime? verifiedAt;
+
+  double get initialWeightKg => weightKg;
+
+  bool get isVerified => verifiedAt != null;
+
+  /// Arabic display label for [typeCode] — the flow screens shipped
+  /// with inline Arabic and keep using this getter.
+  String get typeLabel => switch (typeCode) {
+    'documents' => 'مستندات',
+    'electronics' => 'إلكترونيات',
+    'clothes' => 'ملابس',
+    'food' => 'أغذية',
+    'medicine' => 'أدوية',
+    'books' => 'كتب',
+    'cosmetics' => 'عناية وتجميل',
+    'toys' => 'ألعاب',
+    'furniture' => 'أثاث',
+    'parcel' => 'طرد عام',
+    _ => 'أخرى',
+  };
+
+  /// Localized display label for [typeCode] (gen-l10n screens).
+  String typeLabelFor(AppLocalizations l10n) => switch (typeCode) {
+    'documents' => l10n.parcelTypeDocuments,
+    'parcel' => l10n.parcelTypeParcel,
+    'electronics' => l10n.parcelTypeElectronics,
+    'clothes' => l10n.parcelTypeClothes,
+    'food' => l10n.parcelTypeFood,
+    'medicine' => l10n.parcelTypeMedicine,
+    'books' => l10n.parcelTypeBooks,
+    'cosmetics' => l10n.parcelTypeCosmetics,
+    'toys' => l10n.parcelTypeToys,
+    'furniture' => l10n.parcelTypeFurniture,
+    _ => l10n.parcelTypeOther,
+  };
+
+  factory DeliveryParcel.fromJson(Map<String, dynamic> json) {
+    return DeliveryParcel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      typeCode: json['type_code']?.toString() ?? 'other',
+      description: json['description']?.toString() ?? '',
+      itemCount: (json['item_count'] as num?)?.toInt() ?? 1,
+      weightKg: (json['weight'] as num?)?.toDouble() ?? 0,
+      isFragile: json['is_fragile'] == true,
+      hasChemicals: json['has_chemicals'] == true,
+      sensitivityLevel: (json['sensitivity_level'] as num?)?.toInt() ?? 0,
+      verifiedAt: DateTime.tryParse(json['verified_at']?.toString() ?? ''),
+    );
+  }
 }
 
-/// A courier delivery task (pickup from the customer, then delivery).
-///
-/// Sample data taken 1:1 from the approved designs (#12525) — there is
-/// no shipments/deliveries API in the ydan-biad backend yet, so the
-/// feature ships with this model and sample task, ready to be wired to
-/// an API by swapping the single source in [DeliveryTask.sample].
+/// A courier task: one shipment assigned to the signed-in courier,
+/// either for pickup from the sender or for final delivery to the
+/// recipient. Parsed from the backend's `ShipmentResource` as returned
+/// by `GET /courier/tasks` and `GET /courier/tasks/{id}`.
 class DeliveryTask {
   const DeliveryTask({
     required this.id,
-    required this.branchConfirmationCode,
+    required this.trackingNumber,
+    required this.status,
+    required this.kind,
     required this.recipientName,
     required this.recipientPhone,
     required this.addressCity,
     required this.addressDetails,
-    required this.deliveryDateLabel,
-    required this.deliveryTimeLabel,
-    required this.routeLabel,
-    required this.shippingFeeRial,
-    required this.pickupFeeRial,
+    required this.totalPriceRial,
+    required this.totalWeightKg,
     required this.parcels,
+    this.recipientAltPhone,
+    this.pickupPerson,
+    this.latitude,
+    this.longitude,
+    this.deliveryDateLabel = '',
+    this.timeSlot,
+    this.senderBranchName,
+    this.receiverBranchName,
+    this.deliveryFeeRial,
+    this.parcelsCount,
+    this.notes,
   });
 
   final int id;
-  final String branchConfirmationCode;
+  final String trackingNumber;
+  final ShipmentStatus status;
+  final CourierTaskKind kind;
+
   final String recipientName;
   final String recipientPhone;
+  final String? recipientAltPhone;
+
+  /// The person physically present at pickup (sender side).
+  final String? pickupPerson;
+
+  /// City / area line and street details of the address relevant to
+  /// this task's leg (pickup address for pickups, the home-delivery
+  /// address for deliveries).
   final String addressCity;
   final String addressDetails;
+  final double? latitude;
+  final double? longitude;
+
   final String deliveryDateLabel;
-  final String deliveryTimeLabel;
-  final String routeLabel;
-  final int shippingFeeRial;
-  final int pickupFeeRial;
+
+  /// Raw backend slot value: morning | afternoon | evening.
+  final String? timeSlot;
+
+  final String? senderBranchName;
+  final String? receiverBranchName;
+
+  /// System total the customer pays (﷼), from `total_price`.
+  final int totalPriceRial;
+
+  /// Home-delivery fee (﷼) when one was charged, from `delivery_fee`.
+  final int? deliveryFeeRial;
+
+  final double totalWeightKg;
   final List<DeliveryParcel> parcels;
 
-  int get totalFeeRial => shippingFeeRial + pickupFeeRial;
+  /// Parcel count when the parcels themselves were not loaded
+  /// (task list responses carry `parcels_count` only).
+  final int? parcelsCount;
+  final String? notes;
 
-  String get parcelsSummaryLabel =>
-      parcels.map((p) => p.typeLabel).toSet().join(' - ');
+  bool get isPickup => kind == CourierTaskKind.pickup;
 
-  static const DeliveryTask sample = DeliveryTask(
-    id: 12525,
-    branchConfirmationCode: '112248534',
-    recipientName: 'عبدالله جعفر',
-    recipientPhone: '781231994',
-    addressCity: 'صنعاء - حراز',
-    addressDetails: 'شارع الجامعة، بجانب السعيد، العمارة البيضاء',
-    deliveryDateLabel: 'الثلاثاء، 11 مايو 2025',
-    deliveryTimeLabel: '10:00 ص - 12:00 م',
-    routeLabel: 'صنعاء - تعز',
-    // The design shows 3,500 + 500 with a 4,500 total; the shipping fee
-    // is set to 4,000 so the printed total is arithmetically correct.
-    shippingFeeRial: 4000,
-    pickupFeeRial: 500,
-    parcels: [
-      DeliveryParcel(
-        id: 1,
-        typeLabel: 'اجهزة الكترونية',
-        description: 'لابتوب',
-        initialWeightKg: 2.5,
-      ),
-      DeliveryParcel(
-        id: 2,
-        typeLabel: 'ملابس',
-        description: 'لابتوب',
-        initialWeightKg: 2.5,
-      ),
-      DeliveryParcel(
-        id: 3,
-        typeLabel: 'اجهزة الكترونية',
-        description: 'لابتوب',
-        initialWeightKg: 1.8,
-      ),
-    ],
-  );
+  int get parcelCount =>
+      parcels.isNotEmpty ? parcels.length : (parcelsCount ?? 0);
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// «صنعاء - تعز» style route from the two branch names.
+  String get routeLabel {
+    final from = senderBranchName ?? '';
+    final to = receiverBranchName ?? '';
+    if (from.isEmpty) return to;
+    if (to.isEmpty) return from;
+    return '$from - $to';
+  }
+
+  int get totalFeeRial => totalPriceRial;
+
+  String parcelsSummaryLabel(AppLocalizations l10n) =>
+      parcels.map((p) => p.typeLabelFor(l10n)).toSet().join(' - ');
+
+  /// Badge text for this task's status on its own leg of the journey.
+  String statusLabel(AppLocalizations l10n) {
+    if (isPickup) return l10n.statusAwaitingPickup;
+    return switch (status) {
+      ShipmentStatus.outForDelivery => l10n.statusOutForDelivery,
+      ShipmentStatus.delivered => l10n.statusDelivered,
+      _ => l10n.statusAwaitingDelivery,
+    };
+  }
+
+  String timeSlotLabel(AppLocalizations l10n) => switch (timeSlot) {
+    'morning' => l10n.slotMorning,
+    'afternoon' => l10n.slotAfternoon,
+    'evening' => l10n.slotEvening,
+    _ => '',
+  };
+
+  factory DeliveryTask.fromJson(
+    Map<String, dynamic> json, {
+    CourierTaskKind? kindOverride,
+  }) {
+    final kind =
+        kindOverride ??
+        CourierTaskKind.fromValue(json['task_kind']) ??
+        CourierTaskKind.pickup;
+
+    final rawParcels = json['parcels'];
+    final parcels = rawParcels is List
+        ? rawParcels
+              .whereType<Map>()
+              .map(
+                (e) => DeliveryParcel.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList()
+        : const <DeliveryParcel>[];
+
+    String? branchName(String key) {
+      final branch = json[key];
+      if (branch is Map) return branch['name']?.toString();
+      return null;
+    }
+
+    // The address of this leg: pickup fields for pickups, the
+    // home-delivery snapshot for deliveries.
+    var city = '';
+    var details = '';
+    double? lat;
+    double? lng;
+    if (kind == CourierTaskKind.pickup) {
+      city =
+          json['pickup_area_name']?.toString() ??
+          json['pickup_branch_name']?.toString() ??
+          branchName('sender_branch') ??
+          '';
+      details = json['pickup_address']?.toString() ?? '';
+      lat = (json['pickup_latitude'] as num?)?.toDouble();
+      lng = (json['pickup_longitude'] as num?)?.toDouble();
+    } else {
+      final address = json['delivery_address'];
+      if (address is Map) {
+        final cityName = address['city']?.toString() ?? '';
+        final district = address['district']?.toString() ?? '';
+        city = [cityName, district].where((s) => s.isNotEmpty).join(' - ');
+        details = address['address_details']?.toString() ?? '';
+        lat = (address['latitude'] as num?)?.toDouble();
+        lng = (address['longitude'] as num?)?.toDouble();
+      }
+      if (city.isEmpty) city = branchName('receiver_branch') ?? '';
+    }
+
+    final schedule = json['schedule'];
+    final scheduleMap = schedule is Map
+        ? Map<String, dynamic>.from(schedule)
+        : null;
+
+    return DeliveryTask(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      trackingNumber: json['tracking_number']?.toString() ?? '',
+      status:
+          ShipmentStatus.fromValue(json['status']) ?? ShipmentStatus.pending,
+      kind: kind,
+      recipientName: json['recipient_name']?.toString() ?? '',
+      recipientPhone: json['recipient_phone']?.toString() ?? '',
+      recipientAltPhone: json['recipient_alt_phone']?.toString(),
+      pickupPerson: json['pickup_person']?.toString(),
+      addressCity: city,
+      addressDetails: details,
+      latitude: lat,
+      longitude: lng,
+      deliveryDateLabel:
+          scheduleMap?['scheduled_date']?.toString() ??
+          (json['expected_delivery_at']?.toString().split('T').first ?? ''),
+      timeSlot: scheduleMap?['time_slot']?.toString(),
+      senderBranchName: branchName('sender_branch'),
+      receiverBranchName: branchName('receiver_branch'),
+      totalPriceRial: ((json['total_price'] as num?)?.toDouble() ?? 0).round(),
+      deliveryFeeRial: json['delivery_fee'] == null
+          ? null
+          : ((json['delivery_fee'] as num).toDouble()).round(),
+      totalWeightKg: (json['total_weight'] as num?)?.toDouble() ?? 0,
+      parcels: parcels,
+      parcelsCount: (json['parcels_count'] as num?)?.toInt(),
+      notes: json['notes']?.toString(),
+    );
+  }
 }
 
-/// Icon used for a parcel tile in the designs (gamepad for every type).
-const IconData parcelTileIcon = Icons.sports_esports_outlined;
+/// The outcome of a successful pickup verification: the updated task
+/// plus the branch handover code the courier gives the branch
+/// employee when handing the shipment over.
+class PickupVerificationResult {
+  const PickupVerificationResult({
+    required this.task,
+    required this.branchConfirmationCode,
+  });
+
+  final DeliveryTask task;
+  final String branchConfirmationCode;
+}
+
+/// One page of the courier task list, with the per-kind counters the
+/// backend returns next to `data` (`counts: {all, pickup, delivery}`).
+class CourierTaskPage {
+  const CourierTaskPage({
+    required this.items,
+    required this.counts,
+    required this.currentPage,
+    required this.lastPage,
+    required this.total,
+  });
+
+  final List<DeliveryTask> items;
+  final Map<String, int> counts;
+  final int currentPage;
+  final int lastPage;
+  final int total;
+
+  bool get hasMore => currentPage < lastPage;
+  int get pickupCount => counts['pickup'] ?? 0;
+  int get deliveryCount => counts['delivery'] ?? 0;
+}
