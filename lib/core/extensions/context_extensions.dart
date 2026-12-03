@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Shortcuts so feature code reads `context.colors.primary`,
 /// `context.textTheme.titleLarge`, `context.isDark` …
 extension ContextX on BuildContext {
+  AppLocalizations get l10n => AppLocalizations.of(this);
   ThemeData get theme => Theme.of(this);
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get textTheme => Theme.of(this).textTheme;
