@@ -1,0 +1,168 @@
+{
+  "@@locale": "ar",
+  "@deliveredParcelsToRecipient": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@kgValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@parcelsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@receivedParcelsFromSender": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@rialValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@verifiedCountOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "activeStatus": "مفعّل",
+  "addressSection": "العنوان",
+  "appTitle": "يد بيد للموصلين",
+  "branchHandoverCode": "رمز تأكيد التسليم للفرع",
+  "branchHandoverHint": "اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة",
+  "checkLocationHint": "يرجى التأكد من انك في الموقع الصحيح للمتابعة",
+  "codeHint": "أدخل الرمز",
+  "codeLabel": "رمز التحقق",
+  "codeRequired": "أدخل رمز التحقق",
+  "confirmButton": "تأكيد",
+  "confirmDeliveryAction": "تأكيد التسليم",
+  "copiedToClipboard": "تم نسخ الرمز",
+  "customerSection": "بيانات العميل",
+  "deliverShipmentButton": "تسليم الشحنة",
+  "deliveredParcelsToRecipient": "تم تسليم {count} طرود للمستلم",
+  "deliveredSuccess": "تم تسليم الشحنة للمستلم بنجاح",
+  "deliveredTitle": "تسليم الشحنة",
+  "deliveryAddressTitle": "عنوان التسليم",
+  "deliveryAppointment": "موعد التسليم",
+  "deliveryCodeHint": "أدخل رمز التحقق الذي يعطيه لك المستلم عند تسليم الشحنة إليه",
+  "deliveryCodeTitle": "تأكيد التسليم",
+  "deliveryFeeLabel": "رسوم التوصيل للمنزل",
+  "deliveryTab": "توصيل للمستلم",
+  "detailsDeliveryTitle": "تفاصيل طلب التسليم",
+  "detailsPickupTitle": "تفاصيل طلب الاستلام",
+  "emptyDeliveryTasks": "لا توجد مهام توصيل مسندة إليك حالياً",
+  "emptyNotifications": "لا توجد إشعارات حالياً",
+  "emptyPickupTasks": "لا توجد مهام استلام مسندة إليك حالياً",
+  "finalPrice": "السعر النهائي",
+  "finishButton": "انهاء",
+  "genericError": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "kgValue": "{value} كجم",
+  "languageLabel": "اللغة",
+  "locationTitle": "الموقع",
+  "loginButton": "تسجيل الدخول",
+  "loginErrorNotActive": "حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.",
+  "loginErrorNotCourier": "هذا التطبيق مخصص للموصّلين فقط. حسابك ليس حساب موصّل.",
+  "loginSubtitle": "سجّل الدخول بحساب الموصّل الخاص بك لمتابعة مهامك",
+  "loginTitle": "تسجيل الدخول",
+  "logoutButton": "تسجيل الخروج",
+  "mapTitle": "الموقع على الخريطة",
+  "markAllRead": "تحديد الكل كمقروء",
+  "nameLabel": "الاسم",
+  "navNotifications": "الإشعارات",
+  "navProfile": "حسابي",
+  "navTasks": "المهام",
+  "nextButton": "التالي",
+  "noCoordinates": "لا توجد إحداثيات متاحة لهذا العنوان",
+  "notesLabel": "ملاحظات",
+  "notificationsTitle": "الإشعارات",
+  "orderStatus": "حالة الطلب",
+  "parcelTypeBooks": "كتب",
+  "parcelTypeClothes": "ملابس",
+  "parcelTypeCosmetics": "عناية وتجميل",
+  "parcelTypeDocuments": "مستندات",
+  "parcelTypeElectronics": "إلكترونيات",
+  "parcelTypeFood": "أغذية",
+  "parcelTypeFurniture": "أثاث",
+  "parcelTypeMedicine": "أدوية",
+  "parcelTypeOther": "أخرى",
+  "parcelTypeParcel": "طرد عام",
+  "parcelTypeToys": "ألعاب",
+  "parcelsCount": "{count} طرود",
+  "parcelsCountLabel": "عدد الطرود",
+  "parcelsDetails": "تفاصيل الطرود",
+  "parcelsSection": "الطرود",
+  "passwordHint": "أدخل كلمة المرور",
+  "passwordLabel": "كلمة المرور",
+  "passwordRequired": "أدخل كلمة المرور",
+  "phoneHint": "7XX XXX XXX",
+  "phoneInvalid": "أدخل رقم هاتف يمني صحيح يبدأ بـ 7",
+  "phoneLabel": "رقم الهاتف",
+  "phoneRequired": "أدخل رقم الهاتف",
+  "pickupAddressTitle": "عنوان الاستلام",
+  "pickupAppointment": "موعد الاستلام",
+  "pickupCodeHint": "أدخل رمز التحقق الذي يعطيه لك المرسل عند استلام الشحنة منه",
+  "pickupCodeTitle": "تأكيد الاستلام",
+  "pickupPersonLabel": "الشخص عند الاستلام",
+  "pickupTab": "استلام من المرسل",
+  "priceNoteCustomer": "سيظهر هذا السعر للعميل على التطبيق",
+  "pricingDetails": "تفاصيل التسعير",
+  "profileTitle": "حسابي",
+  "receivedParcelsFromSender": "تم استلام {count} طرود من المرسل",
+  "receivedStatusDone": "تم الاستلام من العميل",
+  "receivedSuccess": "تم استلام الشحنة بنجاح",
+  "receivedTitle": "استلام الشحنة",
+  "receiverBranchLabel": "فرع الاستلام",
+  "recipientLabel": "المستلم",
+  "recipientSection": "بيانات المستلم",
+  "rialValue": "{value} ريال",
+  "roleCourier": "موصّل",
+  "routeLabel": "المسار",
+  "senderBranchLabel": "فرع الإرسال",
+  "shipmentNumber": "رقم الشحنة",
+  "showOnMap": "عرض على الخريطة",
+  "slotAfternoon": "ظهراً",
+  "slotEvening": "مساءً",
+  "slotMorning": "صباحاً",
+  "startDeliveryMission": "بدء مهمة التوصيل",
+  "startPickupMission": "بدء مهمة الاستلام",
+  "statusAwaitingDelivery": "بانتظار التسليم",
+  "statusAwaitingPickup": "بانتظار الاستلام",
+  "statusDelivered": "تم التسليم",
+  "statusLabel": "الحالة",
+  "statusOutForDelivery": "قيد التوصيل",
+  "systemPriceTitle": "سعر النظام",
+  "tasksTitle": "مهامي",
+  "themeLabel": "المظهر",
+  "totalLabel": "الإجمالي",
+  "totalParcels": "اجمالي الطرود",
+  "totalWeight": "الوزن الاجمالي",
+  "verifiedButton": "تم التحقق",
+  "verifiedCountOf": "تم التحقق من {done} من {total}",
+  "verifyAllDeclaredHint": "يرجى التحقق من جميع الطرود المعلنة",
+  "verifyAllParcelsHint": "يجب التحقق من تواجد جميع الطرود",
+  "verifyParcelsTitle": "التحقق من الطرود",
+  "viewOnMapButton": "عرض الموقع على الخريطة",
+  "weighEachHint": "قم بوزن كل طرد وادخال الوزن الفعلي",
+  "weightsDoneButton": "تم ادخال الاوزان",
+  "weightsTitle": "اوزان الطرود"
+}

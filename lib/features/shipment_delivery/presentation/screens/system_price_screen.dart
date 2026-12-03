@@ -52,16 +52,16 @@ class SystemPriceScreen extends StatelessWidget {
               ),
               _PriceRow(
                 label: 'عدد الطرود',
-                value: '${task.parcels.length}',
+                value: '${task.parcelCount}',
               ),
-              _PriceRow(
-                label: 'رسوم الشحن',
-                value: '${formatRial(task.shippingFeeRial)} ريال',
-              ),
-              _PriceRow(
-                label: 'رسوم الاستلام من العنوان',
-                value: '${formatRial(task.pickupFeeRial)} ريال',
-              ),
+              // The backend exposes one system total (plus the
+              // home-delivery fee when one was charged) — no invented
+              // shipping/pickup fee split.
+              if (task.deliveryFeeRial != null)
+                _PriceRow(
+                  label: 'رسوم التوصيل للمنزل',
+                  value: '${formatRial(task.deliveryFeeRial!)} ريال',
+                ),
               const SizedBox(height: AppSpacing.sm),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

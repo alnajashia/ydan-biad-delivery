@@ -14,10 +14,15 @@ class ShipmentReceivedScreen extends StatelessWidget {
     super.key,
     required this.task,
     required this.totalWeightKg,
+    required this.branchConfirmationCode,
   });
 
   final DeliveryTask task;
   final double totalWeightKg;
+
+  /// The branch handover code returned by verify-pickup — it exists
+  /// only in that response, never on the shipment itself.
+  final String branchConfirmationCode;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +111,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                           style: theme.textTheme.titleSmall,
                         ),
                         Text(
-                          task.branchConfirmationCode,
+                          branchConfirmationCode,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
@@ -121,7 +126,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                     ),
                     onPressed: () async {
                       await Clipboard.setData(
-                        ClipboardData(text: task.branchConfirmationCode),
+                        ClipboardData(text: branchConfirmationCode),
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context)

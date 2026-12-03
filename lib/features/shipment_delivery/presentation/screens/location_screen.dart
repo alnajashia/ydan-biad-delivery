@@ -17,10 +17,14 @@ class LocationScreen extends StatelessWidget {
   final DeliveryTask task;
   final DeliveryLocationKind kind;
 
-  /// Sana'a — Haraz, matching the address in the designs.
-  static const LatLng point = LatLng(15.3694, 44.1910);
-
   bool get _isPickup => kind == DeliveryLocationKind.pickup;
+
+  /// The task's real coordinates from the backend (pickup lat/lng or
+  /// the delivery-address snapshot) — null when the address carries
+  /// none, in which case only the written address is shown.
+  LatLng? get _point => task.hasCoordinates
+      ? LatLng(task.latitude!, task.longitude!)
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +49,29 @@ class LocationScreen extends StatelessWidget {
         ],
       ),
       children: [
-        const DeliveryMapPreview(point: point),
+        if (_point != null)
+          DeliveryMapPreview(point: _point!)
+        else
+          DeliveryCard(
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_off_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'لا تتوفر إحداثيات لهذا العنوان — اعتمد على العنوان '
+                    'المكتوب أدناه',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: AppSpacing.lg),
         DeliveryCard(
           child: Column(

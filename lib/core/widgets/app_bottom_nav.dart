@@ -11,12 +11,17 @@ class AppBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.items = defaultItems,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static const List<(IconData, String)> items = [
+  /// Tab items — defaults to the customer app's set; the courier
+  /// shell passes its own (tasks / notifications / profile).
+  final List<(IconData, String)> items;
+
+  static const List<(IconData, String)> defaultItems = [
     (Icons.home_outlined, 'الرئيسية'),
     (Icons.inventory_2_outlined, 'شحناتي'),
     (Icons.gps_fixed, 'تتبع'),

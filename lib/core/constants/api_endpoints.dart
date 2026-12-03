@@ -12,10 +12,27 @@ abstract final class ApiEndpoints {
   static const String logoutAll = '/logout-all';
 
   /// Current user as a UserResource (`{"data": {...}}`).
-  /// NOTE: `/me` also exists in the backend routes but its controller
-  /// method is missing on backend main — prefer this endpoint.
   static const String currentUser = '/user';
   static const String me = '/me';
+
+  // Courier tasks (role:courier) — the courier only ever sees
+  // shipments assigned to them; other couriers' tasks answer 404.
+  static const String courierTasks = '/courier/tasks';
+  static String courierTask(Object id) => '/courier/tasks/$id';
+  static String courierVerifyPickup(Object id) =>
+      '/courier/tasks/$id/verify-pickup';
+  static String courierStartDelivery(Object id) =>
+      '/courier/tasks/$id/start-delivery';
+
+  /// Final delivery confirmation with the recipient's code
+  /// (custody verification, role:courier — assigned courier only).
+  static String verifyDelivery(Object id) => '/shipments/$id/verify-delivery';
+
+  // Shared notifications (every authenticated active user).
+  // NOTE: the shared routes use POST for the read markers.
+  static const String notifications = '/notifications';
+  static String notificationRead(Object id) => '/notifications/$id/read';
+  static const String notificationsReadAll = '/notifications/read-all';
 
   // Users — admin only (role:admin), accounts must be active
   static const String users = '/users';
