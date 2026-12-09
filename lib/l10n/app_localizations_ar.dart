@@ -18,11 +18,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appTitle => 'يد بيد للموصلين';
 
   @override
+  String get assignedTasksTitle => 'المهام المسندة';
+
+  @override
   String get branchHandoverCode => 'رمز تأكيد التسليم للفرع';
 
   @override
   String get branchHandoverHint =>
       'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة';
+
+  @override
+  String get callButton => 'اتصال';
+
+  @override
+  String get cannotOpenLink => 'تعذر فتح الرابط — تم نسخه بدلاً من ذلك';
 
   @override
   String get checkLocationHint =>
@@ -89,6 +98,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsPickupTitle => 'تفاصيل طلب الاستلام';
 
   @override
+  String get emptyAssignedTasks => 'لا توجد مهام مسندة إليك';
+
+  @override
   String get emptyDeliveryTasks => 'لا توجد مهام توصيل مسندة إليك حالياً';
 
   @override
@@ -96,6 +108,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get emptyPickupTasks => 'لا توجد مهام استلام مسندة إليك حالياً';
+
+  @override
+  String get favoritesEmpty => 'لا توجد مهام مفضلة بعد';
+
+  @override
+  String get favoritesTitle => 'المفضلة';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get filterCurrent => 'المهام الحالية';
+
+  @override
+  String get filterDone => 'منجزة';
+
+  @override
+  String get filterInProgress => 'قيد الإنجاز';
+
+  @override
+  String get filterNotDone => 'غير منجزة';
 
   @override
   String get finalPrice => 'السعر النهائي';
@@ -107,12 +140,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get genericError => 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 
   @override
+  String get homeCurrentTask => 'المهمة الحالية';
+
+  @override
+  String get homeDoneTasks => 'المهام المنجزة';
+
+  @override
+  String get homeNoCurrentTask => 'لا توجد مهمة تعمل عليها حالياً';
+
+  @override
+  String get homeRemainingTasks => 'المهام المتبقية';
+
+  @override
+  String get homeTitle => 'الرئيسية';
+
+  @override
+  String get homeTotalTasks => 'إجمالي المهام';
+
+  @override
   String kgValue(String value) {
     return '$value كجم';
   }
 
   @override
   String get languageLabel => 'اللغة';
+
+  @override
+  String get linkCopied => 'تم نسخ الرابط';
 
   @override
   String get locationTitle => 'الموقع';
@@ -148,6 +202,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nameLabel => 'الاسم';
 
   @override
+  String get navAssignedTasks => 'المهام المسندة';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
   String get navNotifications => 'الإشعارات';
 
   @override
@@ -172,6 +232,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderStatus => 'حالة الطلب';
 
   @override
+  String get parcelChemicals => 'مواد كيميائية';
+
+  @override
+  String get parcelDescription => 'الوصف';
+
+  @override
+  String get parcelDetailsTitle => 'تفاصيل الطرد';
+
+  @override
+  String get parcelFragile => 'قابل للكسر';
+
+  @override
+  String get parcelItemCount => 'عدد العناصر';
+
+  @override
   String get parcelTypeBooks => 'كتب';
 
   @override
@@ -193,6 +268,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get parcelTypeFurniture => 'أثاث';
 
   @override
+  String get parcelTypeLabel => 'نوع الطرد';
+
+  @override
   String get parcelTypeMedicine => 'أدوية';
 
   @override
@@ -203,6 +281,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get parcelTypeToys => 'ألعاب';
+
+  @override
+  String get parcelWeight => 'الوزن';
 
   @override
   String parcelsCount(int count) {
@@ -226,6 +307,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get passwordRequired => 'أدخل كلمة المرور';
+
+  @override
+  String get phoneCopied => 'تم نسخ رقم الهاتف';
 
   @override
   String get phoneHint => '7XX XXX XXX';
@@ -302,13 +386,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routeLabel => 'المسار';
 
   @override
+  String get sameCodeNote =>
+      'هذا هو نفس رمز الاستلام الذي أعطاك إياه المرسل — أعطه لموظف الفرع عند تسليم الشحنة';
+
+  @override
   String get senderBranchLabel => 'فرع الإرسال';
 
   @override
   String get shipmentNumber => 'رقم الشحنة';
 
   @override
+  String get shippingChargeLabel => 'سعر الشحن (المسار + الوزن)';
+
+  @override
   String get showOnMap => 'عرض على الخريطة';
+
+  @override
+  String get showOnMapButton => 'عرض على الخريطة';
 
   @override
   String get slotAfternoon => 'ظهراً';
@@ -386,4 +480,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get weightsTitle => 'اوزان الطرود';
+
+  @override
+  String get whatsappButton => 'واتساب';
 }
