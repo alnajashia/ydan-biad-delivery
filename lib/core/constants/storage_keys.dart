@@ -10,4 +10,13 @@ abstract final class StorageKeys {
   static const String localeCode = 'settings.locale_code';
   static const String onboardingDone = 'app.onboarding_done';
   static const String cachedUser = 'cache.current_user';
+
+  // Courier local task state (no backend field exists for these):
+  // favorites, tasks the courier started, tasks they completed,
+  // and the last-seen copy of every task (the backend list only
+  // returns current tasks, so past tasks survive here).
+  static const String courierFavorites = 'courier.favorite_task_ids';
+  static const String courierInProgress = 'courier.in_progress_task_ids';
+  static const String courierCompleted = 'courier.completed_task_ids';
+  static const String courierCachedTasks = 'courier.cached_tasks';
 }

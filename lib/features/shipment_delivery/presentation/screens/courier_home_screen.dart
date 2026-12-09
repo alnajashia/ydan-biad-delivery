@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,234 +9,308 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
-import '../cubit/courier_tasks_cubit.dart';
+import '../../domain/repositories/courier_repository.dart';
 import '../widgets/delivery_chrome.dart';
+import '../widgets/task_card.dart';
 import 'delivery_task_details_screen.dart';
+import 'favorites_screen.dart';
 
-/// The courier's home: my tasks in two tabs — pickups from senders
-/// and deliveries to recipients — fed live by GET /courier/tasks.
-class CourierHomeScreen extends StatelessWidget {
-  const CourierHomeScreen({super.key, this.cubit});
+/// The courier's home (برومبت الموصّل): task counts — total / done /
+/// remaining — plus the latest task the branch manager assigned that
+/// the courier is currently working on, and a favorites shortcut.
+///
+/// Counts come from the real API: `GET /courier/tasks` returns the
+/// courier's current tasks (remaining); done tasks are the ones this
+/// device recorded as completed — the backend list stops returning a
+/// task once it is collected/delivered, so the completed count can
+/// only come from the on-device record.
+class CourierHomeScreen extends StatefulWidget {
+  const CourierHomeScreen({
+    super.key,
+    this.repository,
+    this.store,
+    this.onShowAllTasks,
+  });
 
-  /// Injectable for tests; defaults to the DI-registered cubit.
-  final CourierTasksCubit? cubit;
+  /// Injectable for tests; defaults to the DI-registered repository.
+  final CourierRepository? repository;
+
+  /// Injectable for tests; defaults to the DI-registered store.
+  final CourierTaskStore? store;
+
+  /// Opens the assigned-tasks tab (wired by the shell).
+  final VoidCallback? onShowAllTasks;
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => cubit ?? sl<CourierTasksCubit>()..load(),
-      child: const _CourierHomeView(),
-    );
-  }
+  State<CourierHomeScreen> createState() => _CourierHomeScreenState();
 }
 
-class _CourierHomeView extends StatelessWidget {
-  const _CourierHomeView();
+class _CourierHomeScreenState extends State<CourierHomeScreen> {
+  late final CourierRepository _repository =
+      widget.repository ?? sl<CourierRepository>();
+  late final CourierTaskStore _store =
+      widget.store ?? sl<CourierTaskStore>();
+
+  bool _loading = true;
+  String? _error;
+  List<DeliveryTask> _live = [];
+  List<DeliveryTask> _merged = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await _store.load();
+    final result = await _repository.tasks();
+    if (!mounted) return;
+    result.fold(
+      (failure) => setState(() {
+        _loading = false;
+        _error = failure.message;
+      }),
+      (page) {
+        // Cache first so the assigned-tasks tab keeps past tasks.
+        unawaited(_store.cacheTasks(page.items));
+        setState(() {
+          _live = page.items;
+          _merged = _store.mergedWith(page.items);
+          _loading = false;
+        });
+      },
+    );
+  }
+
+  int get _remaining => _live.length;
+  int get _done =>
+      _merged.where((t) => _store.stateOf(t) == CourierTaskState.done).length;
+  int get _total => _remaining + _done;
+
+  /// The task the courier is currently working on: an in-progress
+  /// task first, otherwise the most recently assigned current task
+  /// (the backend sorts the list newest-first).
+  DeliveryTask? get _currentTask {
+    for (final t in _live) {
+      if (_store.isInProgress(t.id)) return t;
+    }
+    if (_live.isNotEmpty) return _live.first;
+    for (final t in _merged) {
+      if (_store.isInProgress(t.id)) return t;
+    }
+    return null;
+  }
+
+  Future<void> _openTask(DeliveryTask task) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DeliveryTaskDetailsScreen(
+          task: task,
+          repository: widget.repository,
+          store: _store,
+        ),
+      ),
+    );
+    if (changed == true && mounted) _load();
+  }
+
+  Future<void> _openFavorites() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FavoritesScreen(
+          repository: widget.repository,
+          store: _store,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final current = _currentTask;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.tasksTitle),
+        title: Text(l10n.homeTitle),
         centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: BlocBuilder<CourierTasksCubit, CourierTasksState>(
-              builder: (context, state) {
-                final counts = state is CourierTasksLoaded
-                    ? state.counts
-                    : const <String, int>{};
-                return SegmentedButton<CourierTaskKind>(
-                  segments: [
-                    ButtonSegment(
-                      value: CourierTaskKind.pickup,
-                      icon: const Icon(Icons.call_received_outlined),
-                      label: Text(
-                        '${l10n.pickupTab} (${counts['pickup'] ?? 0})',
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: CourierTaskKind.delivery,
-                      icon: const Icon(Icons.call_made_outlined),
-                      label: Text(
-                        '${l10n.deliveryTab} (${counts['delivery'] ?? 0})',
-                      ),
-                    ),
-                  ],
-                  selected: {state.kind},
-                  onSelectionChanged: (selection) => context
-                      .read<CourierTasksCubit>()
-                      .selectKind(selection.first),
-                );
-              },
-            ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.star_outline),
+            tooltip: l10n.favoritesTitle,
+            onPressed: _openFavorites,
           ),
-          const Expanded(child: _TaskList()),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: l10n.logoutButton,
+            onPressed: () => context.read<AuthCubit>().logout(),
+          ),
         ],
       ),
-    );
-  }
-}
-
-class _TaskList extends StatelessWidget {
-  const _TaskList();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return BlocBuilder<CourierTasksCubit, CourierTasksState>(
-      builder: (context, state) {
-        return switch (state) {
-          CourierTasksLoading() => const AppLoading(),
-          CourierTasksError(:final message) => AppErrorView(
-            message: message,
-            onRetry: () => context.read<CourierTasksCubit>().refresh(),
-          ),
-          CourierTasksLoaded(:final items, :final kind) =>
-            items.isEmpty
-                ? RefreshIndicator(
-                    onRefresh: () =>
-                        context.read<CourierTasksCubit>().refresh(),
-                    child: ListView(
-                      children: [
-                        const SizedBox(height: 120),
-                        AppEmptyView(
-                          icon: kind == CourierTaskKind.pickup
-                              ? Icons.call_received_outlined
-                              : Icons.call_made_outlined,
-                          message: kind == CourierTaskKind.pickup
-                              ? l10n.emptyPickupTasks
-                              : l10n.emptyDeliveryTasks,
+      body: _loading
+          ? const AppLoading()
+          : _error != null
+          ? AppErrorView(message: _error!, onRetry: _load)
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _CountCard(
+                          label: l10n.homeTotalTasks,
+                          value: _total,
+                          icon: Icons.assignment_outlined,
+                          color: AppColors.primary,
                         ),
-                      ],
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: () =>
-                        context.read<CourierTasksCubit>().refresh(),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, index) =>
-                          _TaskCard(task: items[index]),
-                    ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: _CountCard(
+                          label: l10n.homeDoneTasks,
+                          value: _done,
+                          icon: Icons.check_circle_outline,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: _CountCard(
+                          label: l10n.homeRemainingTasks,
+                          value: _remaining,
+                          icon: Icons.pending_actions_outlined,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
-        };
-      },
-    );
-  }
-}
-
-class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task});
-
-  final DeliveryTask task;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = context.textTheme;
-    return InkWell(
-      borderRadius: AppRadius.borderLg,
-      onTap: () async {
-        final changed = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => DeliveryTaskDetailsScreen(task: task),
-          ),
-        );
-        if (changed == true && context.mounted) {
-          context.read<CourierTasksCubit>().refresh();
-        }
-      },
-      child: DeliveryCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '#${task.id}',
-                    style: theme.titleMedium?.copyWith(
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    l10n.homeCurrentTask,
+                    style: context.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondaryLight,
-                    borderRadius: AppRadius.borderMd,
-                  ),
-                  child: Text(
-                    task.statusLabel(l10n),
-                    style: theme.labelMedium?.copyWith(
-                      color: AppColors.secondaryTextOnLight,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(height: AppSpacing.sm),
+                  if (current != null)
+                    TaskCard(
+                      task: current,
+                      store: _store,
+                      onTap: () => _openTask(current),
+                      onFavoriteChanged: () => setState(() {}),
+                    )
+                  else
+                    DeliveryCard(
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.inbox_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: Text(l10n.homeNoCurrentTask)),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  InkWell(
+                    borderRadius: AppRadius.borderLg,
+                    onTap: _openFavorites,
+                    child: DeliveryCard(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.star, color: AppColors.primary),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              l10n.favoritesTitle,
+                              style: context.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_store.favorites.length}',
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              task.isPickup
-                  ? (task.pickupPerson ?? task.recipientName)
-                  : task.recipientName,
-              style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            if (task.routeLabel.isNotEmpty)
-              Text(
-                task.routeLabel,
-                style: theme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                  if (widget.onShowAllTasks != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    TextButton(
+                      onPressed: widget.onShowAllTasks,
+                      child: Text(l10n.assignedTasksTitle),
+                    ),
+                  ],
+                ],
               ),
-            const Divider(height: AppSpacing.lg),
-            Row(
-              children: [
-                Icon(
-                  Icons.inventory_2_outlined,
-                  size: 18,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(l10n.parcelsCount(task.parcelCount)),
-                const SizedBox(width: AppSpacing.lg),
-                Icon(
-                  Icons.scale_outlined,
-                  size: 18,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(l10n.kgValue(task.totalWeightKg.toStringAsFixed(2))),
-                const Spacer(),
-                Text(
-                  l10n.rialValue(formatRial(task.totalPriceRial)),
-                  style: theme.titleSmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
             ),
-          ],
-        ),
+    );
+  }
+}
+
+class _CountCard extends StatelessWidget {
+  const _CountCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.textTheme;
+    return DeliveryCard(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.lg,
+        horizontal: AppSpacing.sm,
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 28),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '$value',
+            style: theme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

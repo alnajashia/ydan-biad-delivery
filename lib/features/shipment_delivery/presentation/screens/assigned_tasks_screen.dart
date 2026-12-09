@@ -1,0 +1,254 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_enums.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_states.dart';
+import '../../data/datasources/courier_task_store.dart';
+import '../../domain/entities/delivery_task.dart';
+import '../../domain/repositories/courier_repository.dart';
+import '../widgets/task_card.dart';
+import 'delivery_task_details_screen.dart';
+
+/// The filter set of the assigned-tasks tab — the same shape as the
+/// customer app's shipment-history filters (an «all» tab plus one tab
+/// per state, each with its count), with «المهام الحالية» first and
+/// clearly reachable.
+enum AssignedTasksFilter { all, current, notDone, inProgress, done }
+
+/// «المهام المسندة» — every task assigned to the courier, current
+/// and past, with the customer-app style filter tabs.
+///
+/// The backend's `GET /courier/tasks` returns only current tasks, so
+/// past tasks come from the on-device cache of tasks the courier has
+/// already seen ([CourierTaskStore.mergedWith]); both halves are real
+/// API data, never sample data.
+class AssignedTasksScreen extends StatefulWidget {
+  const AssignedTasksScreen({super.key, this.repository, this.store});
+
+  /// Injectable for tests; defaults to the DI-registered repository.
+  final CourierRepository? repository;
+
+  /// Injectable for tests; defaults to the DI-registered store.
+  final CourierTaskStore? store;
+
+  @override
+  State<AssignedTasksScreen> createState() => _AssignedTasksScreenState();
+}
+
+class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
+  late final CourierRepository _repository =
+      widget.repository ?? sl<CourierRepository>();
+  late final CourierTaskStore _store =
+      widget.store ?? sl<CourierTaskStore>();
+
+  AssignedTasksFilter _filter = AssignedTasksFilter.current;
+  bool _loading = true;
+  String? _error;
+  List<DeliveryTask> _live = [];
+  List<DeliveryTask> _merged = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await _store.load();
+    final result = await _repository.tasks();
+    if (!mounted) return;
+    result.fold(
+      (failure) => setState(() {
+        _loading = false;
+        _error = failure.message;
+      }),
+      (page) {
+        unawaited(_store.cacheTasks(page.items));
+        setState(() {
+          _live = page.items;
+          _merged = _store.mergedWith(page.items);
+          _loading = false;
+        });
+      },
+    );
+  }
+
+  List<DeliveryTask> get _filtered {
+    final liveIds = {for (final t in _live) t.id};
+    return switch (_filter) {
+      AssignedTasksFilter.all => _merged,
+      AssignedTasksFilter.current => _merged
+          .where(
+            (t) =>
+                (liveIds.contains(t.id) && isCurrentTaskStatus(t.status)) ||
+                _store.isInProgress(t.id),
+          )
+          .toList(),
+      AssignedTasksFilter.notDone => _merged
+          .where((t) => _store.stateOf(t) == CourierTaskState.notDone)
+          .toList(),
+      AssignedTasksFilter.inProgress => _merged
+          .where((t) => _store.stateOf(t) == CourierTaskState.inProgress)
+          .toList(),
+      AssignedTasksFilter.done => _merged
+          .where((t) => _store.stateOf(t) == CourierTaskState.done)
+          .toList(),
+    };
+  }
+
+  int _count(AssignedTasksFilter filter) {
+    final saved = _filter;
+    _filter = filter;
+    final count = _filtered.length;
+    _filter = saved;
+    return count;
+  }
+
+  Future<void> _openTask(DeliveryTask task) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DeliveryTaskDetailsScreen(
+          task: task,
+          repository: widget.repository,
+          store: _store,
+        ),
+      ),
+    );
+    if (changed == true && mounted) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final items = _filtered;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.assignedTasksTitle),
+        centerTitle: true,
+      ),
+      body: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                for (final filter in AssignedTasksFilter.values)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      end: AppSpacing.sm,
+                    ),
+                    child: _FilterChip(
+                      label: switch (filter) {
+                        AssignedTasksFilter.all =>
+                          '${l10n.filterAll} (${_count(filter)})',
+                        AssignedTasksFilter.current =>
+                          '${l10n.filterCurrent} (${_count(filter)})',
+                        AssignedTasksFilter.notDone =>
+                          '${l10n.filterNotDone} (${_count(filter)})',
+                        AssignedTasksFilter.inProgress =>
+                          '${l10n.filterInProgress} (${_count(filter)})',
+                        AssignedTasksFilter.done =>
+                          '${l10n.filterDone} (${_count(filter)})',
+                      },
+                      selected: _filter == filter,
+                      onTap: () => setState(() => _filter = filter),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const AppLoading()
+                : _error != null
+                ? AppErrorView(message: _error!, onRetry: _load)
+                : items.isEmpty
+                ? RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      children: [
+                        const SizedBox(height: 120),
+                        AppEmptyView(
+                          icon: Icons.assignment_outlined,
+                          message: l10n.emptyAssignedTasks,
+                        ),
+                      ],
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.md),
+                      itemBuilder: (context, index) => TaskCard(
+                        task: items[index],
+                        store: _store,
+                        onTap: () => _openTask(items[index]),
+                        onFavoriteChanged: () => setState(() {}),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.textTheme;
+    return InkWell(
+      borderRadius: AppRadius.borderPill,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.surfaceMuted,
+          borderRadius: AppRadius.borderPill,
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: theme.labelLarge?.copyWith(
+            color: selected ? AppColors.white : AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
