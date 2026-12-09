@@ -1,0 +1,115 @@
+import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/constants/app_enums.dart';
+import '../../../../core/errors/error_model.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/api_client.dart';
+import '../../domain/entities/delivery_task.dart';
+
+/// Talks to the courier endpoints (`/courier/tasks…`) through the
+/// core [ApiClient]. The backend only ever returns the signed-in
+/// courier's own tasks — anything else answers 404.
+class CourierRemoteDataSource {
+  const CourierRemoteDataSource(this._client);
+  final ApiClient _client;
+
+  /// GET /courier/tasks — one page of my tasks plus the per-kind
+  /// counters (`counts: {all, pickup, delivery}`).
+  Future<CourierTaskPage> tasks({
+    CourierTaskKind? kind,
+    ShipmentStatus? status,
+    int page = 1,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.courierTasks,
+      queryParameters: {
+        'page': page,
+        if (kind != null) 'kind': kind.value,
+        if (status != null) 'status': status.value,
+      },
+    );
+    final map = _asMap(response);
+    final rawItems = map['data'];
+    final items = rawItems is List
+        ? rawItems
+              .whereType<Map>()
+              .map(
+                (e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList()
+        : const <DeliveryTask>[];
+    final rawCounts = map['counts'];
+    final counts = rawCounts is Map
+        ? rawCounts.map(
+            (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
+          )
+        : const <String, int>{};
+    final meta = map['meta'] is Map
+        ? Map<String, dynamic>.from(map['meta'] as Map)
+        : const <String, dynamic>{};
+    return CourierTaskPage(
+      items: items,
+      counts: counts,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
+      total: (meta['total'] as num?)?.toInt() ?? items.length,
+    );
+  }
+
+  /// GET /courier/tasks/{id} → `{shipment, task_kind}` with parcels,
+  /// schedule and branches loaded.
+  Future<DeliveryTask> task(int id) async {
+    final response = await _client.get(ApiEndpoints.courierTask(id));
+    final map = _asMap(response);
+    return DeliveryTask.fromJson(
+      _shipmentJson(map),
+      kindOverride: CourierTaskKind.fromValue(map['task_kind']),
+    );
+  }
+
+  /// POST /courier/tasks/{id}/verify-pickup — verifies the sender's
+  /// pickup code; the response carries the branch handover code.
+  Future<PickupVerificationResult> verifyPickup(int id, String code) async {
+    final response = await _client.post(
+      ApiEndpoints.courierVerifyPickup(id),
+      data: {'code': code},
+    );
+    final map = _asMap(response);
+    return PickupVerificationResult(
+      task: DeliveryTask.fromJson(_shipmentJson(map)),
+      branchConfirmationCode:
+          map['branch_confirmation_code']?.toString() ?? '',
+    );
+  }
+
+  /// POST /courier/tasks/{id}/start-delivery → out_for_delivery.
+  Future<DeliveryTask> startDelivery(int id) async {
+    final response = await _client.post(ApiEndpoints.courierStartDelivery(id));
+    return DeliveryTask.fromJson(_shipmentJson(_asMap(response)));
+  }
+
+  /// POST /shipments/{id}/verify-delivery — final confirmation with
+  /// the recipient's code (assigned delivery courier only).
+  Future<DeliveryTask> verifyDelivery(int id, String code) async {
+    final response = await _client.post(
+      ApiEndpoints.verifyDelivery(id),
+      data: {'code': code},
+    );
+    return DeliveryTask.fromJson(_shipmentJson(_asMap(response)));
+  }
+
+  Map<String, dynamic> _shipmentJson(Map<String, dynamic> map) {
+    final shipment = map['shipment'];
+    if (shipment is Map) return Map<String, dynamic>.from(shipment);
+    throw ServerException(
+      const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+    );
+  }
+
+  Map<String, dynamic> _asMap(Object? response) {
+    if (response is Map<String, dynamic>) return response;
+    if (response is Map) return Map<String, dynamic>.from(response);
+    throw ServerException(
+      const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+    );
+  }
+}

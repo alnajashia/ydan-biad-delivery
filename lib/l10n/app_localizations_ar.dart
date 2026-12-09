@@ -1,0 +1,389 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get activeStatus => 'مفعّل';
+
+  @override
+  String get addressSection => 'العنوان';
+
+  @override
+  String get appTitle => 'يد بيد للموصلين';
+
+  @override
+  String get branchHandoverCode => 'رمز تأكيد التسليم للفرع';
+
+  @override
+  String get branchHandoverHint =>
+      'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة';
+
+  @override
+  String get checkLocationHint =>
+      'يرجى التأكد من انك في الموقع الصحيح للمتابعة';
+
+  @override
+  String get codeHint => 'أدخل الرمز';
+
+  @override
+  String get codeLabel => 'رمز التحقق';
+
+  @override
+  String get codeRequired => 'أدخل رمز التحقق';
+
+  @override
+  String get confirmButton => 'تأكيد';
+
+  @override
+  String get confirmDeliveryAction => 'تأكيد التسليم';
+
+  @override
+  String get copiedToClipboard => 'تم نسخ الرمز';
+
+  @override
+  String get customerSection => 'بيانات العميل';
+
+  @override
+  String get deliverShipmentButton => 'تسليم الشحنة';
+
+  @override
+  String deliveredParcelsToRecipient(int count) {
+    return 'تم تسليم $count طرود للمستلم';
+  }
+
+  @override
+  String get deliveredSuccess => 'تم تسليم الشحنة للمستلم بنجاح';
+
+  @override
+  String get deliveredTitle => 'تسليم الشحنة';
+
+  @override
+  String get deliveryAddressTitle => 'عنوان التسليم';
+
+  @override
+  String get deliveryAppointment => 'موعد التسليم';
+
+  @override
+  String get deliveryCodeHint =>
+      'أدخل رمز التحقق الذي يعطيه لك المستلم عند تسليم الشحنة إليه';
+
+  @override
+  String get deliveryCodeTitle => 'تأكيد التسليم';
+
+  @override
+  String get deliveryFeeLabel => 'رسوم التوصيل للمنزل';
+
+  @override
+  String get deliveryTab => 'توصيل للمستلم';
+
+  @override
+  String get detailsDeliveryTitle => 'تفاصيل طلب التسليم';
+
+  @override
+  String get detailsPickupTitle => 'تفاصيل طلب الاستلام';
+
+  @override
+  String get emptyDeliveryTasks => 'لا توجد مهام توصيل مسندة إليك حالياً';
+
+  @override
+  String get emptyNotifications => 'لا توجد إشعارات حالياً';
+
+  @override
+  String get emptyPickupTasks => 'لا توجد مهام استلام مسندة إليك حالياً';
+
+  @override
+  String get finalPrice => 'السعر النهائي';
+
+  @override
+  String get finishButton => 'انهاء';
+
+  @override
+  String get genericError => 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+
+  @override
+  String kgValue(String value) {
+    return '$value كجم';
+  }
+
+  @override
+  String get languageLabel => 'اللغة';
+
+  @override
+  String get locationTitle => 'الموقع';
+
+  @override
+  String get loginButton => 'تسجيل الدخول';
+
+  @override
+  String get loginErrorNotActive =>
+      'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.';
+
+  @override
+  String get loginErrorNotCourier =>
+      'هذا التطبيق مخصص للموصّلين فقط. حسابك ليس حساب موصّل.';
+
+  @override
+  String get loginSubtitle =>
+      'سجّل الدخول بحساب الموصّل الخاص بك لمتابعة مهامك';
+
+  @override
+  String get loginTitle => 'تسجيل الدخول';
+
+  @override
+  String get logoutButton => 'تسجيل الخروج';
+
+  @override
+  String get mapTitle => 'الموقع على الخريطة';
+
+  @override
+  String get markAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get nameLabel => 'الاسم';
+
+  @override
+  String get navNotifications => 'الإشعارات';
+
+  @override
+  String get navProfile => 'حسابي';
+
+  @override
+  String get navTasks => 'المهام';
+
+  @override
+  String get nextButton => 'التالي';
+
+  @override
+  String get noCoordinates => 'لا توجد إحداثيات متاحة لهذا العنوان';
+
+  @override
+  String get notesLabel => 'ملاحظات';
+
+  @override
+  String get notificationsTitle => 'الإشعارات';
+
+  @override
+  String get orderStatus => 'حالة الطلب';
+
+  @override
+  String get parcelTypeBooks => 'كتب';
+
+  @override
+  String get parcelTypeClothes => 'ملابس';
+
+  @override
+  String get parcelTypeCosmetics => 'عناية وتجميل';
+
+  @override
+  String get parcelTypeDocuments => 'مستندات';
+
+  @override
+  String get parcelTypeElectronics => 'إلكترونيات';
+
+  @override
+  String get parcelTypeFood => 'أغذية';
+
+  @override
+  String get parcelTypeFurniture => 'أثاث';
+
+  @override
+  String get parcelTypeMedicine => 'أدوية';
+
+  @override
+  String get parcelTypeOther => 'أخرى';
+
+  @override
+  String get parcelTypeParcel => 'طرد عام';
+
+  @override
+  String get parcelTypeToys => 'ألعاب';
+
+  @override
+  String parcelsCount(int count) {
+    return '$count طرود';
+  }
+
+  @override
+  String get parcelsCountLabel => 'عدد الطرود';
+
+  @override
+  String get parcelsDetails => 'تفاصيل الطرود';
+
+  @override
+  String get parcelsSection => 'الطرود';
+
+  @override
+  String get passwordHint => 'أدخل كلمة المرور';
+
+  @override
+  String get passwordLabel => 'كلمة المرور';
+
+  @override
+  String get passwordRequired => 'أدخل كلمة المرور';
+
+  @override
+  String get phoneHint => '7XX XXX XXX';
+
+  @override
+  String get phoneInvalid => 'أدخل رقم هاتف يمني صحيح يبدأ بـ 7';
+
+  @override
+  String get phoneLabel => 'رقم الهاتف';
+
+  @override
+  String get phoneRequired => 'أدخل رقم الهاتف';
+
+  @override
+  String get pickupAddressTitle => 'عنوان الاستلام';
+
+  @override
+  String get pickupAppointment => 'موعد الاستلام';
+
+  @override
+  String get pickupCodeHint =>
+      'أدخل رمز التحقق الذي يعطيه لك المرسل عند استلام الشحنة منه';
+
+  @override
+  String get pickupCodeTitle => 'تأكيد الاستلام';
+
+  @override
+  String get pickupPersonLabel => 'الشخص عند الاستلام';
+
+  @override
+  String get pickupTab => 'استلام من المرسل';
+
+  @override
+  String get priceNoteCustomer => 'سيظهر هذا السعر للعميل على التطبيق';
+
+  @override
+  String get pricingDetails => 'تفاصيل التسعير';
+
+  @override
+  String get profileTitle => 'حسابي';
+
+  @override
+  String receivedParcelsFromSender(int count) {
+    return 'تم استلام $count طرود من المرسل';
+  }
+
+  @override
+  String get receivedStatusDone => 'تم الاستلام من العميل';
+
+  @override
+  String get receivedSuccess => 'تم استلام الشحنة بنجاح';
+
+  @override
+  String get receivedTitle => 'استلام الشحنة';
+
+  @override
+  String get receiverBranchLabel => 'فرع الاستلام';
+
+  @override
+  String get recipientLabel => 'المستلم';
+
+  @override
+  String get recipientSection => 'بيانات المستلم';
+
+  @override
+  String rialValue(String value) {
+    return '$value ريال';
+  }
+
+  @override
+  String get roleCourier => 'موصّل';
+
+  @override
+  String get routeLabel => 'المسار';
+
+  @override
+  String get senderBranchLabel => 'فرع الإرسال';
+
+  @override
+  String get shipmentNumber => 'رقم الشحنة';
+
+  @override
+  String get showOnMap => 'عرض على الخريطة';
+
+  @override
+  String get slotAfternoon => 'ظهراً';
+
+  @override
+  String get slotEvening => 'مساءً';
+
+  @override
+  String get slotMorning => 'صباحاً';
+
+  @override
+  String get startDeliveryMission => 'بدء مهمة التوصيل';
+
+  @override
+  String get startPickupMission => 'بدء مهمة الاستلام';
+
+  @override
+  String get statusAwaitingDelivery => 'بانتظار التسليم';
+
+  @override
+  String get statusAwaitingPickup => 'بانتظار الاستلام';
+
+  @override
+  String get statusDelivered => 'تم التسليم';
+
+  @override
+  String get statusLabel => 'الحالة';
+
+  @override
+  String get statusOutForDelivery => 'قيد التوصيل';
+
+  @override
+  String get systemPriceTitle => 'سعر النظام';
+
+  @override
+  String get tasksTitle => 'مهامي';
+
+  @override
+  String get themeLabel => 'المظهر';
+
+  @override
+  String get totalLabel => 'الإجمالي';
+
+  @override
+  String get totalParcels => 'اجمالي الطرود';
+
+  @override
+  String get totalWeight => 'الوزن الاجمالي';
+
+  @override
+  String get verifiedButton => 'تم التحقق';
+
+  @override
+  String verifiedCountOf(int done, int total) {
+    return 'تم التحقق من $done من $total';
+  }
+
+  @override
+  String get verifyAllDeclaredHint => 'يرجى التحقق من جميع الطرود المعلنة';
+
+  @override
+  String get verifyAllParcelsHint => 'يجب التحقق من تواجد جميع الطرود';
+
+  @override
+  String get verifyParcelsTitle => 'التحقق من الطرود';
+
+  @override
+  String get viewOnMapButton => 'عرض الموقع على الخريطة';
+
+  @override
+  String get weighEachHint => 'قم بوزن كل طرد وادخال الوزن الفعلي';
+
+  @override
+  String get weightsDoneButton => 'تم ادخال الاوزان';
+
+  @override
+  String get weightsTitle => 'اوزان الطرود';
+}

@@ -27,7 +27,9 @@ enum IdentityType {
 enum UserRole {
   admin('admin', 'مدير'),
   employee('employee', 'موظف'),
-  customer('customer', 'عميل');
+  customer('customer', 'عميل'),
+  courier('courier', 'موصّل'),
+  driver('driver', 'سائق');
 
   const UserRole(this.value, this.label);
   final String value;
@@ -50,4 +52,42 @@ enum UserStatus {
       values.where((e) => e.value == v).firstOrNull;
 
   bool get isActive => this == UserStatus.active;
+}
+
+/// Mirror of the backend's `ShipmentStatus` enum
+/// (app/Features/Customers/Domain/Enums) with Arabic display labels.
+enum ShipmentStatus {
+  pending('pending', 'قيد الانتظار'),
+  inTransit('in_transit', 'قيد النقل'),
+  atBranch('at_branch', 'في الفرع'),
+  inWarehouse('in_warehouse', 'في المستودع'),
+  outForDelivery('out_for_delivery', 'خرجت للتوصيل'),
+  arrivedAtDestinationBranch(
+    'arrived_at_destination_branch',
+    'وصلت إلى فرع الوجهة',
+  ),
+  awaitingDelivery('awaiting_delivery', 'بانتظار التسليم'),
+  delivered('delivered', 'تم التسليم'),
+  rejected('rejected', 'مرفوضة'),
+  cancelled('cancelled', 'ملغاة');
+
+  const ShipmentStatus(this.value, this.label);
+  final String value;
+  final String label;
+
+  static ShipmentStatus? fromValue(Object? v) =>
+      values.where((e) => e.value == v).firstOrNull;
+}
+
+/// Mirror of the backend's `CourierTaskKind` enum: which leg of the
+/// journey a shipment on the courier's list belongs to.
+enum CourierTaskKind {
+  pickup('pickup'),
+  delivery('delivery');
+
+  const CourierTaskKind(this.value);
+  final String value;
+
+  static CourierTaskKind? fromValue(Object? v) =>
+      values.where((e) => e.value == v).firstOrNull;
 }
