@@ -35,6 +35,21 @@ class DeliveryParcel {
 
   bool get isVerified => verifiedAt != null;
 
+  /// Round-trip for the on-device task cache (favorites / past
+  /// tasks): the backend list only returns current tasks, so tasks
+  /// that left the list are kept locally from their last response.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type_code': typeCode,
+    'description': description,
+    'item_count': itemCount,
+    'weight': weightKg,
+    'is_fragile': isFragile,
+    'has_chemicals': hasChemicals,
+    'sensitivity_level': sensitivityLevel,
+    'verified_at': verifiedAt?.toIso8601String(),
+  };
+
   /// Arabic display label for [typeCode] — the flow screens shipped
   /// with inline Arabic and keep using this getter.
   String get typeLabel => switch (typeCode) {
@@ -159,6 +174,49 @@ class DeliveryTask {
       parcels.isNotEmpty ? parcels.length : (parcelsCount ?? 0);
 
   bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// Round-trip for the on-device task cache — the same keys
+  /// [DeliveryTask.fromJson] reads, so a cached task parses back
+  /// exactly like a fresh API response.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'tracking_number': trackingNumber,
+    'status': status.value,
+    'task_kind': kind.value,
+    'recipient_name': recipientName,
+    'recipient_phone': recipientPhone,
+    'recipient_alt_phone': recipientAltPhone,
+    'pickup_person': pickupPerson,
+    'pickup_area_name': isPickup ? addressCity : null,
+    'pickup_address': isPickup ? addressDetails : null,
+    'pickup_latitude': isPickup ? latitude : null,
+    'pickup_longitude': isPickup ? longitude : null,
+    'delivery_address': isPickup
+        ? null
+        : {
+            'city': addressCity,
+            'district': '',
+            'address_details': addressDetails,
+            'latitude': latitude,
+            'longitude': longitude,
+          },
+    'schedule': {
+      'scheduled_date': deliveryDateLabel,
+      'time_slot': timeSlot,
+    },
+    'sender_branch': senderBranchName == null
+        ? null
+        : {'name': senderBranchName},
+    'receiver_branch': receiverBranchName == null
+        ? null
+        : {'name': receiverBranchName},
+    'total_price': totalPriceRial,
+    'delivery_fee': deliveryFeeRial,
+    'total_weight': totalWeightKg,
+    'parcels': [for (final p in parcels) p.toJson()],
+    'parcels_count': parcelsCount ?? parcels.length,
+    'notes': notes,
+  };
 
   /// «صنعاء - تعز» style route from the two branch names.
   String get routeLabel {

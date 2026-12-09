@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/app_bottom_nav.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
+import '../../../shipment_delivery/presentation/screens/assigned_tasks_screen.dart';
 import '../../../shipment_delivery/presentation/screens/courier_home_screen.dart';
-import 'profile_screen.dart';
 
-/// The signed-in courier's shell: tasks / notifications / profile
-/// behind the shared bottom navigation.
+/// The signed-in courier's shell: home / assigned tasks /
+/// notifications behind the shared bottom navigation.
+///
+/// The profile tab is gone by design (برومبت الموصّل): the
+/// assigned-tasks tab takes its place. Logout lives on the home
+/// screen's app bar.
 class CourierShell extends StatefulWidget {
   const CourierShell({super.key});
 
@@ -18,24 +22,23 @@ class CourierShell extends StatefulWidget {
 class _CourierShellState extends State<CourierShell> {
   int _index = 0;
 
-  static const _pages = [
-    CourierHomeScreen(),
-    NotificationsScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final pages = [
+      CourierHomeScreen(onShowAllTasks: () => setState(() => _index = 1)),
+      const AssignedTasksScreen(),
+      const NotificationsScreen(),
+    ];
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
         items: [
-          (Icons.local_shipping_outlined, l10n.navTasks),
+          (Icons.home_outlined, l10n.navHome),
+          (Icons.assignment_outlined, l10n.navAssignedTasks),
           (Icons.notifications_outlined, l10n.navNotifications),
-          (Icons.person_outline, l10n.navProfile),
         ],
       ),
     );

@@ -50,6 +50,8 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   # Connectivity checks before API calls
   connectivity_plus: ^6.1.5
+  # Open tel: / wa.me / Google Maps links (call, WhatsApp, show on map)
+  url_launcher: ^6.3.1
   # Value equality for entities / states
   equatable: ^2.0.7
   # State management

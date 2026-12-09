@@ -18,11 +18,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Ydan Biad for Couriers';
 
   @override
+  String get assignedTasksTitle => 'Assigned tasks';
+
+  @override
   String get branchHandoverCode => 'Branch handover confirmation code';
 
   @override
   String get branchHandoverHint =>
       'Give this code to the branch employee when you hand the shipment over to the branch';
+
+  @override
+  String get callButton => 'Call';
+
+  @override
+  String get cannotOpenLink => 'Could not open the link — copied it instead';
 
   @override
   String get checkLocationHint =>
@@ -90,6 +99,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsPickupTitle => 'Pickup request details';
 
   @override
+  String get emptyAssignedTasks => 'No tasks assigned to you';
+
+  @override
   String get emptyDeliveryTasks =>
       'No delivery tasks are assigned to you right now';
 
@@ -101,6 +113,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'No pickup tasks are assigned to you right now';
 
   @override
+  String get favoritesEmpty => 'No favorite tasks yet';
+
+  @override
+  String get favoritesTitle => 'Favorites';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterCurrent => 'Current tasks';
+
+  @override
+  String get filterDone => 'Done';
+
+  @override
+  String get filterInProgress => 'In progress';
+
+  @override
+  String get filterNotDone => 'Not done';
+
+  @override
   String get finalPrice => 'Final price';
 
   @override
@@ -110,12 +143,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genericError => 'Something went wrong. Please try again.';
 
   @override
+  String get homeCurrentTask => 'Current task';
+
+  @override
+  String get homeDoneTasks => 'Completed tasks';
+
+  @override
+  String get homeNoCurrentTask => 'No task in progress right now';
+
+  @override
+  String get homeRemainingTasks => 'Remaining tasks';
+
+  @override
+  String get homeTitle => 'Home';
+
+  @override
+  String get homeTotalTasks => 'Total tasks';
+
+  @override
   String kgValue(String value) {
     return '$value kg';
   }
 
   @override
   String get languageLabel => 'Language';
+
+  @override
+  String get linkCopied => 'Link copied';
 
   @override
   String get locationTitle => 'Location';
@@ -151,6 +205,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameLabel => 'Name';
 
   @override
+  String get navAssignedTasks => 'Assigned tasks';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
   String get navNotifications => 'Notifications';
 
   @override
@@ -175,6 +235,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderStatus => 'Order status';
 
   @override
+  String get parcelChemicals => 'Chemicals';
+
+  @override
+  String get parcelDescription => 'Description';
+
+  @override
+  String get parcelDetailsTitle => 'Parcel details';
+
+  @override
+  String get parcelFragile => 'Fragile';
+
+  @override
+  String get parcelItemCount => 'Items';
+
+  @override
   String get parcelTypeBooks => 'Books';
 
   @override
@@ -196,6 +271,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get parcelTypeFurniture => 'Furniture';
 
   @override
+  String get parcelTypeLabel => 'Parcel type';
+
+  @override
   String get parcelTypeMedicine => 'Medicine';
 
   @override
@@ -206,6 +284,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parcelTypeToys => 'Toys';
+
+  @override
+  String get parcelWeight => 'Weight';
 
   @override
   String parcelsCount(int count) {
@@ -229,6 +310,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRequired => 'Enter the password';
+
+  @override
+  String get phoneCopied => 'Phone number copied';
 
   @override
   String get phoneHint => '7XX XXX XXX';
@@ -307,13 +391,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeLabel => 'Route';
 
   @override
+  String get sameCodeNote =>
+      'This is the same pickup code the sender gave you — give it to the branch employee when handing the shipment over';
+
+  @override
   String get senderBranchLabel => 'Sending branch';
 
   @override
   String get shipmentNumber => 'Shipment no.';
 
   @override
+  String get shippingChargeLabel => 'Shipping charge (route + weight)';
+
+  @override
   String get showOnMap => 'Show on map';
+
+  @override
+  String get showOnMapButton => 'Show on map';
 
   @override
   String get slotAfternoon => 'Afternoon';
@@ -391,4 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weightsTitle => 'Parcel weights';
+
+  @override
+  String get whatsappButton => 'WhatsApp';
 }

@@ -7,10 +7,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
+import '../widgets/contact_actions.dart';
 import '../widgets/delivery_chrome.dart';
 import 'location_screen.dart';
+import 'parcel_details_screen.dart';
 import 'parcel_verification_screen.dart';
 import 'parcel_weights_screen.dart';
 import 'shipment_received_screen.dart';
@@ -20,9 +23,9 @@ import 'verification_code_screen.dart';
 /// Task detail — loaded fresh from GET /courier/tasks/{id} so the
 /// parcels, schedule and branches are the server's, not the list's.
 ///
-/// Pickup: «تفاصيل الطرود» opens parcel verification; once every
-/// parcel is ticked, «بدء مهمة الاستلام» runs location → weights →
-/// system price → sender code → success (branch handover code).
+/// Pickup: «بدء مهمة الاستلام» marks the task «قيد الإنجاز» then
+/// runs location → parcel verification → weights → system price →
+/// sender code → success (the branch code is the SAME pickup code).
 /// Delivery: «بدء مهمة التوصيل» runs location → start-delivery →
 /// recipient code → success.
 class DeliveryTaskDetailsScreen extends StatefulWidget {
@@ -30,6 +33,7 @@ class DeliveryTaskDetailsScreen extends StatefulWidget {
     super.key,
     required this.task,
     this.repository,
+    this.store,
   });
 
   /// The task as shown in the list (seed while the detail loads).
@@ -37,6 +41,10 @@ class DeliveryTaskDetailsScreen extends StatefulWidget {
 
   /// Injectable for tests; defaults to the DI-registered repository.
   final CourierRepository? repository;
+
+  /// Injectable for tests; defaults to the DI-registered store.
+  /// When null, task-state changes are not recorded locally.
+  final CourierTaskStore? store;
 
   @override
   State<DeliveryTaskDetailsScreen> createState() =>
@@ -47,6 +55,9 @@ class _DeliveryTaskDetailsScreenState
     extends State<DeliveryTaskDetailsScreen> {
   late final CourierRepository _repository =
       widget.repository ?? sl<CourierRepository>();
+  late final CourierTaskStore? _store =
+      widget.store ??
+      (sl.isRegistered<CourierTaskStore>() ? sl<CourierTaskStore>() : null);
   late DeliveryTask _task = widget.task;
   bool _loading = true;
   String? _error;
@@ -106,6 +117,12 @@ class _DeliveryTaskDetailsScreenState
 
   Future<void> _startPickupFlow() async {
     final task = _task;
+    // «بدء مهمة الاستلام»: غير منجزة → قيد الإنجاز (local record;
+    // the backend has no task-state field).
+    await _store?.markInProgress(task.id);
+    if (!mounted) return;
+    setState(() {});
+
     final located = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
@@ -113,6 +130,17 @@ class _DeliveryTaskDetailsScreenState
       ),
     );
     if (located != true || !mounted) return;
+
+    final verified = await Navigator.of(context).push<Set<int>>(
+      MaterialPageRoute(
+        builder: (_) => ParcelVerificationScreen(
+          task: task,
+          initiallyVerified: _verifiedIds,
+        ),
+      ),
+    );
+    if (verified == null || !mounted) return;
+    setState(() => _verifiedIds = verified);
 
     final totalWeight = await Navigator.of(context).push<double>(
       MaterialPageRoute(builder: (_) => ParcelWeightsScreen(task: task)),
@@ -128,6 +156,7 @@ class _DeliveryTaskDetailsScreenState
     if (priced != true || !mounted) return;
 
     String? branchCode;
+    DeliveryTask? updatedTask;
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => VerificationCodeScreen(
@@ -137,7 +166,10 @@ class _DeliveryTaskDetailsScreenState
             final result = await _repository.verifyPickup(task.id, code);
             final failure = result.failureOrNull;
             if (failure != null) return failure.message;
+            // Phase 8: the branch code IS the pickup code the sender
+            // gave the courier — no BR- prefix, no new code.
             branchCode = result.valueOrNull?.branchConfirmationCode;
+            updatedTask = result.valueOrNull?.task;
             return null;
           },
           successBuilder: (_) => ShipmentReceivedScreen(
@@ -148,11 +180,19 @@ class _DeliveryTaskDetailsScreenState
         ),
       ),
     );
-    if (done == true && mounted) Navigator.of(context).pop(true);
+    if (done == true && mounted) {
+      await _store?.markCompleted(task.id);
+      if (updatedTask != null) {
+        await _store?.cacheTasks([updatedTask!]);
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _startDeliveryFlow() async {
     var task = _task;
+    await _store?.markInProgress(task.id);
+    if (!mounted) return;
     final located = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
@@ -178,6 +218,7 @@ class _DeliveryTaskDetailsScreenState
     }
     if (!mounted) return;
 
+    DeliveryTask? deliveredTask;
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => VerificationCodeScreen(
@@ -185,25 +226,47 @@ class _DeliveryTaskDetailsScreenState
           isPickup: false,
           onSubmit: (code) async {
             final result = await _repository.verifyDelivery(task.id, code);
+            deliveredTask = result.valueOrNull;
             return result.failureOrNull?.message;
           },
           successBuilder: (_) => ShipmentDeliveredScreen(task: task),
         ),
       ),
     );
-    if (done == true && mounted) Navigator.of(context).pop(true);
+    if (done == true && mounted) {
+      await _store?.markCompleted(task.id);
+      if (deliveredTask != null) {
+        await _store?.cacheTasks([deliveredTask!]);
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final task = _task;
+    final store = _store;
     return Scaffold(
       appBar: AppBar(
         title: Text(
           task.isPickup ? l10n.detailsPickupTitle : l10n.detailsDeliveryTitle,
         ),
         centerTitle: true,
+        actions: [
+          if (store != null)
+            IconButton(
+              icon: Icon(
+                store.isFavorite(task.id) ? Icons.star : Icons.star_border,
+                color: store.isFavorite(task.id) ? AppColors.primary : null,
+              ),
+              tooltip: l10n.favoritesTitle,
+              onPressed: () async {
+                await store.toggleFavorite(task.id);
+                if (mounted) setState(() {});
+              },
+            ),
+        ],
       ),
       body: _loading
           ? const AppLoading()
@@ -271,43 +334,58 @@ class _DeliveryTaskDetailsScreenState
                 ...task.parcels.map(
                   (parcel) => Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: DeliveryCard(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            parcelTileIcon,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  parcel.typeLabel,
-                                  style: context.textTheme.titleSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                ),
-                                if (parcel.description.isNotEmpty)
+                    child: InkWell(
+                      borderRadius: AppRadius.borderLg,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ParcelDetailsScreen(parcel: parcel),
+                        ),
+                      ),
+                      child: DeliveryCard(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              parcelTileIcon,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    parcel.description,
-                                    style: context.textTheme.bodySmall
+                                    parcel.typeLabel,
+                                    style: context.textTheme.titleSmall
                                         ?.copyWith(
-                                          color: AppColors.textSecondary,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                   ),
-                              ],
+                                  if (parcel.description.isNotEmpty)
+                                    Text(
+                                      parcel.description,
+                                      style: context.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: AppColors.textSecondary,
+                                          ),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            l10n.kgValue(
-                              parcel.weightKg.toStringAsFixed(2),
+                            Text(
+                              l10n.kgValue(
+                                parcel.weightKg.toStringAsFixed(2),
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: AppSpacing.xs),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -329,7 +407,7 @@ class _DeliveryTaskDetailsScreenState
                     label: l10n.startPickupMission,
                     height: 52,
                     icon: Icons.play_arrow_rounded,
-                    onPressed: _allVerified ? _startPickupFlow : null,
+                    onPressed: _startPickupFlow,
                   )
                 else
                   AppButton(
@@ -463,6 +541,27 @@ class _PartyCard extends StatelessWidget {
               label: l10n.phoneLabel,
               value: task.recipientAltPhone!,
             ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => callPhone(context, task.recipientPhone),
+                  icon: const Icon(Icons.call_outlined, size: 20),
+                  label: Text(l10n.callButton),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      openWhatsApp(context, task.recipientPhone),
+                  icon: const Icon(Icons.chat_outlined, size: 20),
+                  label: Text(l10n.whatsappButton),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -499,6 +598,21 @@ class _AddressCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => openOnGoogleMaps(
+                context,
+                latitude: task.latitude,
+                longitude: task.longitude,
+                addressQuery:
+                    '${task.addressCity} ${task.addressDetails}'.trim(),
+              ),
+              icon: const Icon(Icons.map_outlined, size: 20),
+              label: Text(l10n.showOnMapButton),
+            ),
+          ),
         ],
       ),
     );

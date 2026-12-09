@@ -1,61 +1,160 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_delivery/core/errors/failure.dart';
-import 'package:ydan_biad_delivery/features/shipment_delivery/presentation/cubit/courier_tasks_cubit.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/presentation/screens/assigned_tasks_screen.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/presentation/screens/courier_home_screen.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/presentation/screens/favorites_screen.dart';
 
 import 'fixtures.dart';
 
 void main() {
-  testWidgets('tasks home lists my pickup tasks with counts', (tester) async {
-    final cubit = CourierTasksCubit(FakeCourierRepository());
+  testWidgets('home shows total / done / remaining counts + current task',
+      (tester) async {
+    final store = await testTaskStore();
     await tester.pumpWidget(
-      wrapScreen(CourierHomeScreen(cubit: cubit)),
+      wrapScreen(
+        CourierHomeScreen(
+          repository: FakeCourierRepository(),
+          store: store,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('استلام من المرسل (1)'), findsOneWidget);
-    expect(find.text('توصيل للمستلم (1)'), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('إجمالي المهام'), findsOneWidget);
+    expect(find.text('المهام المنجزة'), findsOneWidget);
+    expect(find.text('المهام المتبقية'), findsOneWidget);
+    expect(find.text('المهمة الحالية'), findsOneWidget);
+    // Two current tasks, none done yet ('0' twice: the done count
+    // card and the favorites card).
+    expect(find.text('2'), findsNWidgets(2));
+    expect(find.text('0'), findsNWidgets(2));
+    // Latest assigned task first (backend sorts newest-first).
     expect(find.text('#12525'), findsOneWidget);
     expect(find.text('عبدالله جعفر'), findsOneWidget);
-    expect(find.text('بانتظار الاستلام'), findsOneWidget);
+    expect(find.text('المفضلة'), findsOneWidget);
   });
 
-  testWidgets('delivery tab shows delivery tasks', (tester) async {
-    final cubit = CourierTasksCubit(FakeCourierRepository());
+  testWidgets('home with no tasks shows the no-current-task state',
+      (tester) async {
+    final store = await testTaskStore();
     await tester.pumpWidget(
-      wrapScreen(CourierHomeScreen(cubit: cubit)),
+      wrapScreen(
+        CourierHomeScreen(
+          repository: FakeCourierRepository(tasks: []),
+          store: store,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('توصيل للمستلم (1)'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('#12526'), findsOneWidget);
-    expect(find.text('بانتظار التسليم'), findsOneWidget);
+    expect(find.text('لا توجد مهمة تعمل عليها حالياً'), findsOneWidget);
+    // Three zero count cards plus the zero favorites card.
+    expect(find.text('0'), findsNWidgets(4));
   });
 
-  testWidgets('empty tab shows the honest empty state', (tester) async {
-    final cubit = CourierTasksCubit(FakeCourierRepository(tasks: []));
-    await tester.pumpWidget(
-      wrapScreen(CourierHomeScreen(cubit: cubit)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('لا توجد مهام استلام مسندة إليك حالياً'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('list failure shows the error with a retry action', (
-    tester,
-  ) async {
+  testWidgets('home list failure shows the error with a retry action',
+      (tester) async {
+    final store = await testTaskStore();
     final repo = FakeCourierRepository()
       ..listFailure = const ServerFailure('تعذر الاتصال بالخادم');
-    final cubit = CourierTasksCubit(repo);
     await tester.pumpWidget(
-      wrapScreen(CourierHomeScreen(cubit: cubit)),
+      wrapScreen(CourierHomeScreen(repository: repo, store: store)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('تعذر الاتصال بالخادم'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsWidgets);
+  });
+
+  testWidgets('home favorites shortcut opens the empty favorites list',
+      (tester) async {
+    final store = await testTaskStore();
+    await tester.pumpWidget(
+      wrapScreen(
+        CourierHomeScreen(
+          repository: FakeCourierRepository(),
+          store: store,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.star_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('المفضلة'), findsOneWidget);
+    expect(find.text('لا توجد مهام مفضلة بعد'), findsOneWidget);
+  });
+
+  testWidgets(
+      'assigned tasks: current filter by default, all filter lists both',
+      (tester) async {
+    final store = await testTaskStore();
+    await tester.pumpWidget(
+      wrapScreen(
+        AssignedTasksScreen(
+          repository: FakeCourierRepository(),
+          store: store,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('المهام المسندة'), findsOneWidget);
+    // Customer-app style filter tabs with counts; «المهام الحالية»
+    // is the default and clearly reachable.
+    expect(find.text('المهام الحالية (2)'), findsOneWidget);
+    expect(find.text('الكل (2)'), findsOneWidget);
+    expect(find.text('غير منجزة (2)'), findsOneWidget);
+    expect(find.text('قيد الإنجاز (0)'), findsOneWidget);
+    expect(find.text('منجزة (0)'), findsOneWidget);
+    expect(find.text('#12525'), findsOneWidget);
+    expect(find.text('#12526'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('منجزة (0)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('منجزة (0)'));
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد مهام مسندة إليك'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('الكل (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الكل (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('#12525'), findsOneWidget);
+    expect(find.text('#12526'), findsOneWidget);
+  });
+
+  testWidgets('assigned tasks: favorite toggle persists into favorites',
+      (tester) async {
+    final store = await testTaskStore();
+    final repo = FakeCourierRepository();
+    await tester.pumpWidget(
+      wrapScreen(AssignedTasksScreen(repository: repo, store: store)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('favorite-12525')));
+    await tester.pumpAndSettle();
+    expect(store.isFavorite(12525), isTrue);
+
+    // The favorites list (reached from home) shows the starred task.
+    await tester.pumpWidget(
+      wrapScreen(FavoritesScreen(repository: repo, store: store)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('#12525'), findsOneWidget);
+    expect(find.text('#12526'), findsNothing);
+  });
+
+  testWidgets('assigned tasks failure shows the error with retry',
+      (tester) async {
+    final store = await testTaskStore();
+    final repo = FakeCourierRepository()
+      ..listFailure = const ServerFailure('تعذر الاتصال بالخادم');
+    await tester.pumpWidget(
+      wrapScreen(AssignedTasksScreen(repository: repo, store: store)),
     );
     await tester.pumpAndSettle();
 

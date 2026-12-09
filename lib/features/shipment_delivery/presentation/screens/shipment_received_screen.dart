@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -9,6 +10,10 @@ import '../widgets/delivery_chrome.dart';
 
 /// «استلام الشحنة» — pickup success: totals, the branch confirmation
 /// code to hand to the branch employee, and the order status box.
+///
+/// Phase 8: the code shown here is the SAME pickup code the sender
+/// gave the courier — verify-pickup returns it in
+/// `branch_confirmation_code` and no new branch code is generated.
 class ShipmentReceivedScreen extends StatelessWidget {
   const ShipmentReceivedScreen({
     super.key,
@@ -26,6 +31,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return DeliveryScaffold(
       title: 'استلام الشحنة',
@@ -140,6 +146,14 @@ class ShipmentReceivedScreen extends StatelessWidget {
                 ],
               ),
               const Divider(height: AppSpacing.xl),
+              Text(
+                l10n.sameCodeNote,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد '
                 'انك قمت بتسليم الشحنة',

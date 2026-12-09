@@ -116,6 +116,12 @@ abstract class AppLocalizations {
   /// **'يد بيد للموصلين'**
   String get appTitle;
 
+  /// No description provided for @assignedTasksTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهام المسندة'**
+  String get assignedTasksTitle;
+
   /// No description provided for @branchHandoverCode.
   ///
   /// In ar, this message translates to:
@@ -127,6 +133,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة'**
   String get branchHandoverHint;
+
+  /// No description provided for @callButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال'**
+  String get callButton;
+
+  /// No description provided for @cannotOpenLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر فتح الرابط — تم نسخه بدلاً من ذلك'**
+  String get cannotOpenLink;
 
   /// No description provided for @checkLocationHint.
   ///
@@ -248,6 +266,12 @@ abstract class AppLocalizations {
   /// **'تفاصيل طلب الاستلام'**
   String get detailsPickupTitle;
 
+  /// No description provided for @emptyAssignedTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مهام مسندة إليك'**
+  String get emptyAssignedTasks;
+
   /// No description provided for @emptyDeliveryTasks.
   ///
   /// In ar, this message translates to:
@@ -265,6 +289,48 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا توجد مهام استلام مسندة إليك حالياً'**
   String get emptyPickupTasks;
+
+  /// No description provided for @favoritesEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مهام مفضلة بعد'**
+  String get favoritesEmpty;
+
+  /// No description provided for @favoritesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المفضلة'**
+  String get favoritesTitle;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get filterAll;
+
+  /// No description provided for @filterCurrent.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهام الحالية'**
+  String get filterCurrent;
+
+  /// No description provided for @filterDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'منجزة'**
+  String get filterDone;
+
+  /// No description provided for @filterInProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد الإنجاز'**
+  String get filterInProgress;
+
+  /// No description provided for @filterNotDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير منجزة'**
+  String get filterNotDone;
 
   /// No description provided for @finalPrice.
   ///
@@ -284,6 +350,42 @@ abstract class AppLocalizations {
   /// **'حدث خطأ غير متوقع. حاول مرة أخرى.'**
   String get genericError;
 
+  /// No description provided for @homeCurrentTask.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهمة الحالية'**
+  String get homeCurrentTask;
+
+  /// No description provided for @homeDoneTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهام المنجزة'**
+  String get homeDoneTasks;
+
+  /// No description provided for @homeNoCurrentTask.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مهمة تعمل عليها حالياً'**
+  String get homeNoCurrentTask;
+
+  /// No description provided for @homeRemainingTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهام المتبقية'**
+  String get homeRemainingTasks;
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرئيسية'**
+  String get homeTitle;
+
+  /// No description provided for @homeTotalTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المهام'**
+  String get homeTotalTasks;
+
   /// No description provided for @kgValue.
   ///
   /// In ar, this message translates to:
@@ -295,6 +397,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اللغة'**
   String get languageLabel;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الرابط'**
+  String get linkCopied;
 
   /// No description provided for @locationTitle.
   ///
@@ -356,6 +464,18 @@ abstract class AppLocalizations {
   /// **'الاسم'**
   String get nameLabel;
 
+  /// No description provided for @navAssignedTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'المهام المسندة'**
+  String get navAssignedTasks;
+
+  /// No description provided for @navHome.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرئيسية'**
+  String get navHome;
+
   /// No description provided for @navNotifications.
   ///
   /// In ar, this message translates to:
@@ -404,6 +524,36 @@ abstract class AppLocalizations {
   /// **'حالة الطلب'**
   String get orderStatus;
 
+  /// No description provided for @parcelChemicals.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواد كيميائية'**
+  String get parcelChemicals;
+
+  /// No description provided for @parcelDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصف'**
+  String get parcelDescription;
+
+  /// No description provided for @parcelDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الطرد'**
+  String get parcelDetailsTitle;
+
+  /// No description provided for @parcelFragile.
+  ///
+  /// In ar, this message translates to:
+  /// **'قابل للكسر'**
+  String get parcelFragile;
+
+  /// No description provided for @parcelItemCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد العناصر'**
+  String get parcelItemCount;
+
   /// No description provided for @parcelTypeBooks.
   ///
   /// In ar, this message translates to:
@@ -446,6 +596,12 @@ abstract class AppLocalizations {
   /// **'أثاث'**
   String get parcelTypeFurniture;
 
+  /// No description provided for @parcelTypeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الطرد'**
+  String get parcelTypeLabel;
+
   /// No description provided for @parcelTypeMedicine.
   ///
   /// In ar, this message translates to:
@@ -469,6 +625,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ألعاب'**
   String get parcelTypeToys;
+
+  /// No description provided for @parcelWeight.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوزن'**
+  String get parcelWeight;
 
   /// No description provided for @parcelsCount.
   ///
@@ -511,6 +673,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أدخل كلمة المرور'**
   String get passwordRequired;
+
+  /// No description provided for @phoneCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ رقم الهاتف'**
+  String get phoneCopied;
 
   /// No description provided for @phoneHint.
   ///
@@ -650,6 +818,12 @@ abstract class AppLocalizations {
   /// **'المسار'**
   String get routeLabel;
 
+  /// No description provided for @sameCodeNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا هو نفس رمز الاستلام الذي أعطاك إياه المرسل — أعطه لموظف الفرع عند تسليم الشحنة'**
+  String get sameCodeNote;
+
   /// No description provided for @senderBranchLabel.
   ///
   /// In ar, this message translates to:
@@ -662,11 +836,23 @@ abstract class AppLocalizations {
   /// **'رقم الشحنة'**
   String get shipmentNumber;
 
+  /// No description provided for @shippingChargeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الشحن (المسار + الوزن)'**
+  String get shippingChargeLabel;
+
   /// No description provided for @showOnMap.
   ///
   /// In ar, this message translates to:
   /// **'عرض على الخريطة'**
   String get showOnMap;
+
+  /// No description provided for @showOnMapButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض على الخريطة'**
+  String get showOnMapButton;
 
   /// No description provided for @slotAfternoon.
   ///
@@ -817,6 +1003,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اوزان الطرود'**
   String get weightsTitle;
+
+  /// No description provided for @whatsappButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'واتساب'**
+  String get whatsappButton;
 }
 
 class _AppLocalizationsDelegate

@@ -4,9 +4,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../domain/entities/delivery_task.dart';
+import '../../domain/entities/shipment_price_breakdown.dart';
 import '../widgets/delivery_chrome.dart';
 
 /// «سعر النظام» — the system price the customer will see in the app.
+///
+/// Breakdown follows `ShipmentPricingService` exactly: route price +
+/// price_per_kg × total weight + receiver-branch delivery fee. The
+/// courier API returns only the system total and the delivery fee,
+/// so the route + weight components are shown combined as the
+/// shipping charge (total − delivery fee) — no fee split is invented.
 class SystemPriceScreen extends StatelessWidget {
   const SystemPriceScreen({
     super.key,
@@ -20,6 +27,7 @@ class SystemPriceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final breakdown = calculatePriceBreakdown(task, totalWeightKg);
     return DeliveryScaffold(
       title: 'سعر النظام',
       header: Text(
@@ -45,22 +53,26 @@ class SystemPriceScreen extends StatelessWidget {
         DeliveryCard(
           child: Column(
             children: [
-              _PriceRow(label: 'المسار', value: task.routeLabel),
+              _PriceRow(label: 'المسار', value: breakdown.routeLabel),
               _PriceRow(
                 label: 'الوزن الإجمالي',
-                value: '${totalWeightKg.toStringAsFixed(2)} كجم',
+                value: '${breakdown.totalWeightKg.toStringAsFixed(2)} كجم',
               ),
               _PriceRow(
                 label: 'عدد الطرود',
-                value: '${task.parcelCount}',
+                value: '${breakdown.parcelCount}',
+              ),
+              _PriceRow(
+                label: 'سعر الشحن (المسار + الوزن)',
+                value: '${formatRial(breakdown.shippingChargeRial)} ريال',
               ),
               // The backend exposes one system total (plus the
               // home-delivery fee when one was charged) — no invented
               // shipping/pickup fee split.
-              if (task.deliveryFeeRial != null)
+              if (breakdown.hasDeliveryFee)
                 _PriceRow(
                   label: 'رسوم التوصيل للمنزل',
-                  value: '${formatRial(task.deliveryFeeRial!)} ريال',
+                  value: '${formatRial(breakdown.deliveryFeeRial)} ريال',
                 ),
               const SizedBox(height: AppSpacing.sm),
               Row(
@@ -73,7 +85,7 @@ class SystemPriceScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${formatRial(task.totalFeeRial)} ريال',
+                    '${formatRial(breakdown.totalRial)} ريال',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,

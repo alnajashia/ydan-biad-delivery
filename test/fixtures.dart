@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ydan_biad_delivery/core/constants/app_enums.dart';
 import 'package:ydan_biad_delivery/core/errors/failure.dart';
+import 'package:ydan_biad_delivery/core/storage/cache_helper.dart';
 import 'package:ydan_biad_delivery/core/utils/result.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/data/datasources/courier_task_store.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/domain/entities/delivery_task.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/domain/repositories/courier_repository.dart';
 import 'package:ydan_biad_delivery/l10n/app_localizations.dart';
@@ -187,8 +190,10 @@ class FakeCourierRepository implements CourierRepository {
     }
     return Success(
       PickupVerificationResult(
+        // Phase 8: verify-pickup returns the SAME pickup code the
+        // sender gave the courier — no BR- prefix, no new code.
         task: pickupTask(),
-        branchConfirmationCode: '998877',
+        branchConfirmationCode: code,
       ),
     );
   }
@@ -208,6 +213,15 @@ class FakeCourierRepository implements CourierRepository {
     }
     return Success(deliveryTask());
   }
+}
+
+/// A fresh [CourierTaskStore] over cleared mock preferences, so
+/// each test starts with no favorites, no progress and no cache.
+Future<CourierTaskStore> testTaskStore() async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.clear();
+  return CourierTaskStore(CacheHelper(prefs));
 }
 
 /// Wraps a screen the way the real app does: Arabic locale, RTL,

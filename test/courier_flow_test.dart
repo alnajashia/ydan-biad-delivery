@@ -6,8 +6,8 @@ import 'fixtures.dart';
 
 void main() {
   testWidgets(
-    'pickup flow: verify parcels → location → weights → price → code '
-    '→ success shows the branch handover code',
+    'pickup flow: start → location → verify parcels → weights → '
+    'price → code → success shows the SAME pickup code as branch code',
     (tester) async {
       final repo = FakeCourierRepository();
       await tester.pumpWidget(
@@ -18,21 +18,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('تفاصيل طلب الاستلام'), findsOneWidget);
 
-      // The start button stays disabled until every parcel is verified.
-      await tester.scrollUntilVisible(find.text('تفاصيل الطرود'), 200);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('تفاصيل الطرود'));
-      await tester.pumpAndSettle();
-      expect(find.text('التحقق من الطرود'), findsOneWidget);
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byIcon(Icons.check).at(i));
-        await tester.pump();
-      }
-      await tester.tap(find.text('تم التحقق'));
-      await tester.pumpAndSettle();
-      expect(find.text('تفاصيل طلب الاستلام'), findsOneWidget);
-
-      // Start → location.
+      // «بدء مهمة الاستلام» is enabled immediately — the task moves
+      // to «قيد الإنجاز» and the flow starts with the location.
       await tester.scrollUntilVisible(find.text('بدء مهمة الاستلام'), 200);
       await tester.tap(find.text('بدء مهمة الاستلام'));
       await tester.pumpAndSettle();
@@ -40,32 +27,50 @@ void main() {
       await tester.tap(find.text('التالي'));
       await tester.pumpAndSettle();
 
+      // Parcel verification inside the flow (progress + checkbox
+      // per parcel), not a gate before starting.
+      expect(find.text('التحقق من الطرود'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byIcon(Icons.check).at(i));
+        await tester.pump();
+      }
+      expect(find.text('تم التحقق من 3 من 3'), findsOneWidget);
+      await tester.tap(find.text('تم التحقق'));
+      await tester.pumpAndSettle();
+
       // Weights (prefilled from the declared weights).
       expect(find.text('اوزان الطرود'), findsOneWidget);
       await tester.tap(find.text('تم ادخال الاوزان'));
       await tester.pumpAndSettle();
 
-      // System price.
+      // System price: shipping charge + total both 4,500 (no
+      // delivery fee on this task).
       expect(find.text('سعر النظام'), findsOneWidget);
-      expect(find.text('4,500 ريال'), findsOneWidget);
+      expect(find.text('سعر الشحن (المسار + الوزن)'), findsOneWidget);
+      expect(find.text('4,500 ريال'), findsNWidgets(2));
       await tester.tap(find.text('تأكيد'));
       await tester.pumpAndSettle();
 
-      // Sender code — a wrong code shows the server error inline…
+      // Sender code — a wrong code shows the server error inline
+      // and stays on the screen…
       expect(find.text('تأكيد الاستلام'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '0000');
       await tester.tap(find.text('تأكيد'));
       await tester.pumpAndSettle();
       expect(find.text('رمز التحقق غير صحيح'), findsOneWidget);
+      expect(find.text('تأكيد الاستلام'), findsOneWidget);
 
-      // …and the right code completes the pickup.
+      // …and the right code completes the pickup. Phase 8: the
+      // success screen shows the SAME code the sender gave the
+      // courier, as the branch handover code.
       await tester.enterText(find.byType(TextField), '1234');
       await tester.tap(find.text('تأكيد'));
       await tester.pumpAndSettle();
       expect(repo.verifyPickupId, 12525);
       expect(repo.verifyPickupCode, '1234');
       expect(find.text('تم استلام الشحنة بنجاح'), findsOneWidget);
-      expect(find.text('998877'), findsOneWidget);
+      expect(find.text('1234'), findsOneWidget);
+      expect(find.text('998877'), findsNothing);
     },
   );
 
@@ -102,4 +107,45 @@ void main() {
       expect(find.text('تم تسليم الشحنة للمستلم بنجاح'), findsOneWidget);
     },
   );
+
+  testWidgets('task details shows call / WhatsApp / map actions',
+      (tester) async {
+    final repo = FakeCourierRepository();
+    await tester.pumpWidget(
+      wrapScreen(
+        DeliveryTaskDetailsScreen(task: pickupTask(), repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('اتصال'), findsOneWidget);
+    expect(find.text('واتساب'), findsOneWidget);
+    expect(find.text('عرض على الخريطة'), findsOneWidget);
+    expect(find.text('عبدالله جعفر'), findsWidgets);
+    expect(find.text('777123456'), findsOneWidget);
+    expect(find.text('2026-12-04 - صباحاً'), findsOneWidget);
+  });
+
+  testWidgets('tapping a parcel opens its details', (tester) async {
+    final repo = FakeCourierRepository();
+    await tester.pumpWidget(
+      wrapScreen(
+        DeliveryTaskDetailsScreen(task: pickupTask(), repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The parcel rows sit below the fold; scroll until the row is
+    // built, then nudge it fully into the viewport before tapping.
+    await tester.scrollUntilVisible(find.text('هاتف محمول'), 200);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('هاتف محمول'));
+    await tester.pumpAndSettle();
+    expect(find.text('تفاصيل الطرد'), findsOneWidget);
+    expect(find.text('إلكترونيات'), findsWidgets);
+    // The weight shows both in the details screen and in the
+    // underlying task list row.
+    expect(find.text('2.50 كجم'), findsWidgets);
+  });
 }
