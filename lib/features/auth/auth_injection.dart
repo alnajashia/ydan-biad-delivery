@@ -1,8 +1,8 @@
 import 'package:get_it/get_it.dart';
 
-import '../../../core/network/api_client.dart';
-import '../../../core/storage/cache_helper.dart';
-import '../../../core/storage/token_storage.dart';
+import '../../core/network/api_client.dart';
+import '../../core/storage/cache_helper.dart';
+import '../../core/storage/token_storage.dart';
 import 'data/datasources/auth_local_data_source.dart';
 import 'data/datasources/auth_remote_data_source.dart';
 import 'data/repositories/auth_repository_impl.dart';
