@@ -57,20 +57,15 @@ enum UserStatus {
 /// Mirror of the backend's `ShipmentStatus` enum
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
-  pending('pending', 'قيد الانتظار'),
-  withPickupCourier('with_pickup_courier', 'عند الموصل (مدينة المرسل)'),
-  inTransit('in_transit', 'قيد النقل'),
-  atBranch('at_branch', 'في الفرع'),
-  inWarehouse('in_warehouse', 'في المستودع'),
-  outForDelivery('out_for_delivery', 'خرجت للتوصيل'),
-  arrivedAtDestinationBranch(
-    'arrived_at_destination_branch',
-    'وصلت إلى فرع الوجهة',
-  ),
-  awaitingDelivery('awaiting_delivery', 'بانتظار التسليم'),
+  awaitingPickup('awaiting_pickup', 'بانتظار مندوب استلام الشحنة'),
+  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
+  atSourceBranch('at_source_branch', 'في فرع الإرسال'),
+  inTransit('in_transit', 'في الطريق إلى فرع الوجهة'),
+  atDestinationBranch('at_destination_branch', 'في فرع الوجهة'),
+  outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
   delivered('delivered', 'تم التسليم'),
-  rejected('rejected', 'مرفوضة'),
-  cancelled('cancelled', 'ملغاة');
+  cancelled('cancelled', 'ملغاة'),
+  onHold('on_hold', 'معلقة');
 
   const ShipmentStatus(this.value, this.label);
   final String value;
@@ -117,10 +112,12 @@ enum CourierTaskState {
 /// Maps a backend [ShipmentStatus] to the courier's task state.
 ///
 /// A shipment the courier has already collected
-/// (`with_pickup_courier`, set by verify-pickup) or delivered is
-/// done; every status the backend still lists for the courier is
-/// an open task. [inProgress] is the local override: the courier
-/// started this task on this device.
+/// (`to_source_branch`, set by verify-pickup) or delivered is
+/// done for this courier leg; terminal cancelled shipments are
+/// done too. Every other status
+/// the backend still lists for the courier is an open task.
+/// [inProgress] is the local override: the courier started this
+/// task on this device.
 CourierTaskState courierTaskStateFor(
   ShipmentStatus status, {
   bool inProgress = false,
@@ -128,7 +125,9 @@ CourierTaskState courierTaskStateFor(
 }) {
   if (completed) return CourierTaskState.done;
   return switch (status) {
-    ShipmentStatus.withPickupCourier || ShipmentStatus.delivered =>
+    ShipmentStatus.toSourceBranch ||
+    ShipmentStatus.delivered ||
+    ShipmentStatus.cancelled =>
       CourierTaskState.done,
     _ => inProgress ? CourierTaskState.inProgress : CourierTaskState.notDone,
   };
@@ -136,12 +135,12 @@ CourierTaskState courierTaskStateFor(
 
 /// Whether the backend still lists a shipment as one of the
 /// courier's current tasks (its `GET /courier/tasks` query only
-/// returns pending pickups and arrived/awaiting/out-for-delivery
-/// deliveries — anything else has left the current list).
+/// returns awaiting-pickup pickups and at-destination-branch /
+/// out-for-delivery deliveries — anything else has left the
+/// current list).
 bool isCurrentTaskStatus(ShipmentStatus status) => switch (status) {
-  ShipmentStatus.pending ||
-  ShipmentStatus.arrivedAtDestinationBranch ||
-  ShipmentStatus.awaitingDelivery ||
+  ShipmentStatus.awaitingPickup ||
+  ShipmentStatus.atDestinationBranch ||
   ShipmentStatus.outForDelivery => true,
   _ => false,
 };

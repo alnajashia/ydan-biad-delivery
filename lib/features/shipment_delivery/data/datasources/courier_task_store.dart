@@ -8,8 +8,9 @@ import '../../domain/entities/delivery_task.dart';
 /// On-device courier task state, persisted in SharedPreferences.
 ///
 /// The backend has no task-state field and `GET /courier/tasks`
-/// returns only current tasks (pending pickups + arrived / awaiting /
-/// out-for-delivery deliveries), so three things live here:
+/// returns only current tasks (awaiting-pickup pickups +
+/// at-destination-branch / out-for-delivery deliveries), so three
+/// things live here:
 ///
 /// * favorites — the courier's starred tasks;
 /// * progress — tasks the courier started («قيد الإنجاز») and tasks
