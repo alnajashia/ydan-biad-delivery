@@ -15,7 +15,7 @@ import 'package:ydan_biad_delivery/l10n/app_localizations.dart';
 Map<String, dynamic> pickupTaskJson() => {
   'id': 12525,
   'tracking_number': 'YB-12525',
-  'status': 'pending',
+  'status': 'awaiting_pickup',
   'task_kind': 'pickup',
   'pickup_courier_id': 7,
   'delivery_courier_id': null,
@@ -78,10 +78,12 @@ Map<String, dynamic> pickupTaskJson() => {
 };
 
 /// A delivery task as `GET /courier/tasks/{id}` returns it.
-Map<String, dynamic> deliveryTaskJson() => {
+Map<String, dynamic> deliveryTaskJson({
+  String status = 'at_destination_branch',
+}) => {
   'id': 12526,
   'tracking_number': 'YB-12526',
-  'status': 'arrived_at_destination_branch',
+  'status': status,
   'task_kind': 'delivery',
   'pickup_courier_id': null,
   'delivery_courier_id': 7,
@@ -125,7 +127,8 @@ Map<String, dynamic> deliveryTaskJson() => {
 };
 
 DeliveryTask pickupTask() => DeliveryTask.fromJson(pickupTaskJson());
-DeliveryTask deliveryTask() => DeliveryTask.fromJson(deliveryTaskJson());
+DeliveryTask deliveryTask({String status = 'at_destination_branch'}) =>
+    DeliveryTask.fromJson(deliveryTaskJson(status: status));
 
 /// In-memory [CourierRepository] for widget tests: serves the
 /// fixture tasks, records the mutating calls, and can be told to
@@ -201,8 +204,9 @@ class FakeCourierRepository implements CourierRepository {
   @override
   Future<Result<DeliveryTask>> startDelivery(int id) async {
     startDeliveryId = id;
-    return Success(deliveryTask());
+    return Success(deliveryTask(status: 'out_for_delivery'));
   }
+
 
   @override
   Future<Result<DeliveryTask>> verifyDelivery(int id, String code) async {
@@ -211,7 +215,7 @@ class FakeCourierRepository implements CourierRepository {
     if (code != '4321') {
       return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
     }
-    return Success(deliveryTask());
+    return Success(deliveryTask(status: 'delivered'));
   }
 }
 

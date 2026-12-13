@@ -15,24 +15,28 @@ Future<CourierTaskStore> _storeOver(SharedPreferences prefs) async {
 
 void main() {
   group('CourierTaskState mapping (owner’s words)', () {
-    test('pending is not done; started is in progress', () {
+    test('awaiting pickup is not done; started is in progress', () {
       expect(
-        courierTaskStateFor(ShipmentStatus.pending),
+        courierTaskStateFor(ShipmentStatus.awaitingPickup),
         CourierTaskState.notDone,
       );
       expect(
-        courierTaskStateFor(ShipmentStatus.pending, inProgress: true),
+        courierTaskStateFor(ShipmentStatus.awaitingPickup, inProgress: true),
         CourierTaskState.inProgress,
       );
       expect(
-        courierTaskStateFor(ShipmentStatus.arrivedAtDestinationBranch),
+        courierTaskStateFor(ShipmentStatus.atDestinationBranch),
+        CourierTaskState.notDone,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.onHold),
         CourierTaskState.notDone,
       );
     });
 
-    test('collected / delivered is done', () {
+    test('collected / delivered / cancelled is done', () {
       expect(
-        courierTaskStateFor(ShipmentStatus.withPickupCourier),
+        courierTaskStateFor(ShipmentStatus.toSourceBranch),
         CourierTaskState.done,
       );
       expect(
@@ -40,21 +44,26 @@ void main() {
         CourierTaskState.done,
       );
       expect(
-        courierTaskStateFor(ShipmentStatus.pending, completed: true),
+        courierTaskStateFor(ShipmentStatus.cancelled),
+        CourierTaskState.done,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.awaitingPickup, completed: true),
         CourierTaskState.done,
       );
     });
 
     test('current statuses are the ones the backend still lists', () {
-      expect(isCurrentTaskStatus(ShipmentStatus.pending), isTrue);
+      expect(isCurrentTaskStatus(ShipmentStatus.awaitingPickup), isTrue);
       expect(
-        isCurrentTaskStatus(ShipmentStatus.arrivedAtDestinationBranch),
+        isCurrentTaskStatus(ShipmentStatus.atDestinationBranch),
         isTrue,
       );
       expect(isCurrentTaskStatus(ShipmentStatus.outForDelivery), isTrue);
-      expect(isCurrentTaskStatus(ShipmentStatus.withPickupCourier), isFalse);
+      expect(isCurrentTaskStatus(ShipmentStatus.toSourceBranch), isFalse);
+      expect(isCurrentTaskStatus(ShipmentStatus.atSourceBranch), isFalse);
+      expect(isCurrentTaskStatus(ShipmentStatus.onHold), isFalse);
       expect(isCurrentTaskStatus(ShipmentStatus.delivered), isFalse);
-      expect(isCurrentTaskStatus(ShipmentStatus.atBranch), isFalse);
     });
   });
 

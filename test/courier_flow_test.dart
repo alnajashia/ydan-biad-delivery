@@ -148,4 +148,22 @@ void main() {
     // underlying task list row.
     expect(find.text('2.50 كجم'), findsWidgets);
   });
+
+  testWidgets(
+    'out-for-delivery task shows «في طريقها إلى المستلم»',
+    (tester) async {
+      final task = deliveryTask(status: 'out_for_delivery');
+      final repo = FakeCourierRepository(tasks: [task]);
+      await tester.pumpWidget(
+        wrapScreen(
+          DeliveryTaskDetailsScreen(task: task, repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('في طريقها إلى المستلم'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('تأكيد التسليم'), 200);
+      expect(find.text('تأكيد التسليم'), findsOneWidget);
+      expect(find.text('تعذر التسليم'), findsNothing);
+    },
+  );
 }
