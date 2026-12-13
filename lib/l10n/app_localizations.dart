@@ -884,16 +884,10 @@ abstract class AppLocalizations {
   /// **'بدء مهمة الاستلام'**
   String get startPickupMission;
 
-  /// No description provided for @statusAwaitingDelivery.
-  ///
-  /// In ar, this message translates to:
-  /// **'بانتظار التسليم'**
-  String get statusAwaitingDelivery;
-
   /// No description provided for @statusAwaitingPickup.
   ///
   /// In ar, this message translates to:
-  /// **'بانتظار الاستلام'**
+  /// **'بانتظار مندوب استلام الشحنة'**
   String get statusAwaitingPickup;
 
   /// No description provided for @statusDelivered.
@@ -901,6 +895,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم التسليم'**
   String get statusDelivered;
+
+  /// No description provided for @statusAtDestinationBranch.
+  ///
+  /// In ar, this message translates to:
+  /// **'في فرع الوجهة'**
+  String get statusAtDestinationBranch;
+
+  /// No description provided for @statusAtSourceBranch.
+  ///
+  /// In ar, this message translates to:
+  /// **'في فرع الإرسال'**
+  String get statusAtSourceBranch;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغاة'**
+  String get statusCancelled;
+
+  /// No description provided for @statusInTransit.
+  ///
+  /// In ar, this message translates to:
+  /// **'في الطريق إلى فرع الوجهة'**
+  String get statusInTransit;
+
+  /// No description provided for @statusOnHold.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلقة'**
+  String get statusOnHold;
+
+  /// No description provided for @statusToSourceBranch.
+  ///
+  /// In ar, this message translates to:
+  /// **'في طريقها إلى فرع الإرسال'**
+  String get statusToSourceBranch;
 
   /// No description provided for @statusLabel.
   ///
@@ -911,7 +941,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusOutForDelivery.
   ///
   /// In ar, this message translates to:
-  /// **'قيد التوصيل'**
+  /// **'في طريقها إلى المستلم'**
   String get statusOutForDelivery;
 
   /// No description provided for @systemPriceTitle.

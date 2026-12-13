@@ -409,7 +409,9 @@ class _DeliveryTaskDetailsScreenState
                     icon: Icons.play_arrow_rounded,
                     onPressed: _startPickupFlow,
                   )
-                else
+                else if (task.status ==
+                        ShipmentStatus.atDestinationBranch ||
+                    task.status == ShipmentStatus.outForDelivery) ...[
                   AppButton(
                     label: task.status == ShipmentStatus.outForDelivery
                         ? l10n.confirmDeliveryAction
@@ -419,6 +421,7 @@ class _DeliveryTaskDetailsScreenState
                     isLoading: _busy,
                     onPressed: _busy ? null : _startDeliveryFlow,
                   ),
+                ],
               ],
             ),
     );

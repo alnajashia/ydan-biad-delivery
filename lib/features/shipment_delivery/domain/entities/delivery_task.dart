@@ -232,15 +232,19 @@ class DeliveryTask {
   String parcelsSummaryLabel(AppLocalizations l10n) =>
       parcels.map((p) => p.typeLabelFor(l10n)).toSet().join(' - ');
 
-  /// Badge text for this task's status on its own leg of the journey.
-  String statusLabel(AppLocalizations l10n) {
-    if (isPickup) return l10n.statusAwaitingPickup;
-    return switch (status) {
-      ShipmentStatus.outForDelivery => l10n.statusOutForDelivery,
-      ShipmentStatus.delivered => l10n.statusDelivered,
-      _ => l10n.statusAwaitingDelivery,
-    };
-  }
+  /// Badge text for this task's shipment status, using Ahmed's
+  /// status labels exactly (localized where the app has a locale).
+  String statusLabel(AppLocalizations l10n) => switch (status) {
+    ShipmentStatus.awaitingPickup => l10n.statusAwaitingPickup,
+    ShipmentStatus.toSourceBranch => l10n.statusToSourceBranch,
+    ShipmentStatus.atSourceBranch => l10n.statusAtSourceBranch,
+    ShipmentStatus.inTransit => l10n.statusInTransit,
+    ShipmentStatus.atDestinationBranch => l10n.statusAtDestinationBranch,
+    ShipmentStatus.outForDelivery => l10n.statusOutForDelivery,
+    ShipmentStatus.delivered => l10n.statusDelivered,
+    ShipmentStatus.cancelled => l10n.statusCancelled,
+    ShipmentStatus.onHold => l10n.statusOnHold,
+  };
 
   String timeSlotLabel(AppLocalizations l10n) => switch (timeSlot) {
     'morning' => l10n.slotMorning,
@@ -311,7 +315,8 @@ class DeliveryTask {
       id: (json['id'] as num?)?.toInt() ?? 0,
       trackingNumber: json['tracking_number']?.toString() ?? '',
       status:
-          ShipmentStatus.fromValue(json['status']) ?? ShipmentStatus.pending,
+          ShipmentStatus.fromValue(json['status']) ??
+          ShipmentStatus.awaitingPickup,
       kind: kind,
       recipientName: json['recipient_name']?.toString() ?? '',
       recipientPhone: json['recipient_phone']?.toString() ?? '',

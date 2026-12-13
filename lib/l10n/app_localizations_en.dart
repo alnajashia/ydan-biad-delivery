@@ -425,19 +425,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startPickupMission => 'Start pickup mission';
 
   @override
-  String get statusAwaitingDelivery => 'Awaiting delivery';
-
-  @override
-  String get statusAwaitingPickup => 'Awaiting pickup';
+  String get statusAwaitingPickup => 'Awaiting the pickup courier';
 
   @override
   String get statusDelivered => 'Delivered';
 
   @override
+  String get statusAtDestinationBranch => 'At the destination branch';
+
+  @override
+  String get statusAtSourceBranch => 'At the source branch';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusInTransit => 'On its way to the destination branch';
+
+  @override
+  String get statusOnHold => 'On hold';
+
+  @override
+  String get statusToSourceBranch => 'On its way to the source branch';
+
+  @override
   String get statusLabel => 'Status';
 
   @override
-  String get statusOutForDelivery => 'Out for delivery';
+  String get statusOutForDelivery => 'On its way to the recipient';
 
   @override
   String get systemPriceTitle => 'System price';

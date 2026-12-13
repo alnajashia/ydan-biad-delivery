@@ -420,19 +420,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get startPickupMission => 'بدء مهمة الاستلام';
 
   @override
-  String get statusAwaitingDelivery => 'بانتظار التسليم';
-
-  @override
-  String get statusAwaitingPickup => 'بانتظار الاستلام';
+  String get statusAwaitingPickup => 'بانتظار مندوب استلام الشحنة';
 
   @override
   String get statusDelivered => 'تم التسليم';
 
   @override
+  String get statusAtDestinationBranch => 'في فرع الوجهة';
+
+  @override
+  String get statusAtSourceBranch => 'في فرع الإرسال';
+
+  @override
+  String get statusCancelled => 'ملغاة';
+
+  @override
+  String get statusInTransit => 'في الطريق إلى فرع الوجهة';
+
+  @override
+  String get statusOnHold => 'معلقة';
+
+  @override
+  String get statusToSourceBranch => 'في طريقها إلى فرع الإرسال';
+
+  @override
   String get statusLabel => 'الحالة';
 
   @override
-  String get statusOutForDelivery => 'قيد التوصيل';
+  String get statusOutForDelivery => 'في طريقها إلى المستلم';
 
   @override
   String get systemPriceTitle => 'سعر النظام';
