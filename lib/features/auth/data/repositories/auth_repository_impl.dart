@@ -35,9 +35,7 @@ class AuthRepositoryImpl implements AuthRepository {
       }
       if (user.status != UserStatus.active) {
         return const ResultFailure(
-          ServerFailure(
-            'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.',
-          ),
+          ServerFailure('حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.'),
         );
       }
 
@@ -47,6 +45,51 @@ class AuthRepositoryImpl implements AuthRepository {
         return const ResultFailure(ServerFailure('Malformed login response'));
       }
       return Success(cached);
+    } catch (e) {
+      return ResultFailure(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<String?>> forgotPassword({required String phone}) async {
+    try {
+      return Success(await _remote.forgotPassword(phone: phone));
+    } catch (e) {
+      return ResultFailure(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<String?>> resetPassword({
+    required String phone,
+    required String code,
+    required String password,
+  }) async {
+    try {
+      return Success(
+        await _remote.resetPassword(
+          phone: phone,
+          code: code,
+          password: password,
+        ),
+      );
+    } catch (e) {
+      return ResultFailure(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<String?>> changePassword({
+    required String currentPassword,
+    required String password,
+  }) async {
+    try {
+      return Success(
+        await _remote.changePassword(
+          currentPassword: currentPassword,
+          password: password,
+        ),
+      );
     } catch (e) {
       return ResultFailure(mapExceptionToFailure(e));
     }
@@ -91,8 +134,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     try {
       final fresh = await _remote.currentUser();
-      if (fresh.role != UserRole.courier ||
-          fresh.status != UserStatus.active) {
+      if (fresh.role != UserRole.courier || fresh.status != UserStatus.active) {
         await _local.clearSession();
         return const Success(null);
       }
