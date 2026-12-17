@@ -36,15 +36,21 @@ class _NotificationsView extends StatelessWidget {
         title: Text(l10n.notificationsTitle),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث',
+            onPressed: () => context.read<NotificationsCubit>().refresh(),
+          ),
           BlocBuilder<NotificationsCubit, NotificationsState>(
             builder: (context, state) {
               final hasUnread =
                   state is NotificationsLoaded && state.unreadCount > 0;
-              return TextButton(
+              return TextButton.icon(
                 onPressed: hasUnread
                     ? () => context.read<NotificationsCubit>().markAllRead()
                     : null,
-                child: Text(l10n.markAllRead),
+                icon: const Icon(Icons.done_all),
+                label: Text(l10n.markAllRead),
               );
             },
           ),
@@ -154,7 +160,7 @@ class _NotificationTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (unread)
+            if (unread) ...[
               Container(
                 width: 10,
                 height: 10,
@@ -164,6 +170,15 @@ class _NotificationTile extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
+              IconButton(
+                icon: const Icon(Icons.check),
+                tooltip: 'تعليم كمقروء',
+                color: AppColors.primary,
+                visualDensity: VisualDensity.compact,
+                onPressed: () =>
+                    context.read<NotificationsCubit>().markRead(notification.id),
+              ),
+            ],
           ],
         ),
       ),
