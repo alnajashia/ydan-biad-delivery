@@ -141,6 +141,8 @@
   "passwordHint": "Enter your password",
   "passwordLabel": "Password",
   "passwordRequired": "Enter the password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "phoneCopied": "Phone number copied",
   "phoneHint": "7XX XXX XXX",
   "phoneInvalid": "Enter a valid Yemeni phone number starting with 7",
