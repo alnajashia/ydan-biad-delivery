@@ -8,6 +8,7 @@ import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../cubit/auth_cubit.dart';
+import 'forgot_password_screen.dart';
 
 /// The courier login screen: phone + password against POST /login.
 /// Courier accounts are created by the administration — there is no
@@ -135,6 +136,21 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() => _passwordError = null);
                           }
                         },
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: unauthenticated.submitting
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ForgotPasswordScreen(
+                                      initialPhone: _phone.text.trim(),
+                                    ),
+                                  ),
+                                ),
+                          child: Text(l10n.forgotPasswordLink),
+                        ),
                       ),
                       if (unauthenticated.error != null) ...[
                         const SizedBox(height: AppSpacing.lg),
