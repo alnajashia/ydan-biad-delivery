@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../theme/presentation/cubit/locale_cubit.dart';
 import '../../../theme/presentation/widgets/theme_mode_picker.dart';
+import 'change_password_screen.dart';
 
 /// «حسابي» — the signed-in courier's info (from GET /user via the
 /// auth session), appearance + language settings, and logout.
@@ -47,9 +48,7 @@ class ProfileScreen extends StatelessWidget {
             Text(
               user.phone,
               textAlign: TextAlign.center,
-              style: theme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.lg),
             _InfoCard(
@@ -58,6 +57,30 @@ class ProfileScreen extends StatelessWidget {
                 (l10n.phoneLabel, Icons.phone_outlined, user.phone),
                 (l10n.statusLabel, Icons.verified_outlined, l10n.activeStatus),
               ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            // Personal data above is read-only (the administration
+            // manages it); the password is the one thing the
+            // courier may change himself.
+            Container(
+              decoration: BoxDecoration(
+                color: context.colors.surfaceContainerLowest,
+                borderRadius: AppRadius.borderLg,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.lock_outline,
+                  color: AppColors.primary,
+                ),
+                title: Text(l10n.changePasswordTitle, style: theme.titleSmall),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ChangePasswordScreen(),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
           ],
