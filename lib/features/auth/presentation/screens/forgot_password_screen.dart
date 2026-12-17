@@ -41,8 +41,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String? _generalError;
   String? _infoMessage;
 
-  /// Field errors by backend key (phone / code / password /
-  /// password_confirmation), from local validation or the server.
+  /// Field errors by backend key (phone / code / new_password /
+  /// new_password_confirmation), from local validation or the server.
   final Map<String, String> _fieldErrors = {};
 
   AuthRepository get _repository => widget.repository ?? sl<AuthRepository>();
@@ -124,14 +124,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       errors['code'] = l10n.smsCodeInvalid;
     }
     if (_newPassword.text.isEmpty) {
-      errors['password'] = l10n.newPasswordRequired;
+      errors['new_password'] = l10n.newPasswordRequired;
     } else if (_newPassword.text.length < 8) {
-      errors['password'] = l10n.newPasswordTooShort;
+      errors['new_password'] = l10n.newPasswordTooShort;
     }
     if (_confirmPassword.text.isEmpty) {
-      errors['password_confirmation'] = l10n.confirmPasswordRequired;
+      errors['new_password_confirmation'] = l10n.confirmPasswordRequired;
     } else if (_confirmPassword.text != _newPassword.text) {
-      errors['password_confirmation'] = l10n.passwordsDoNotMatch;
+      errors['new_password_confirmation'] = l10n.passwordsDoNotMatch;
     }
     if (errors.isNotEmpty) {
       setState(() {
@@ -265,8 +265,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     textInputAction: TextInputAction.next,
                     prefixIcon: Icons.lock_outline,
                     enabled: !_submitting,
-                    validator: (_) => _fieldErrors['password'],
-                    onChanged: (_) => _clearFieldError('password'),
+                    validator: (_) => _fieldErrors['new_password'],
+                    onChanged: (_) => _clearFieldError('new_password'),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   AppTextField(
@@ -277,8 +277,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     textInputAction: TextInputAction.done,
                     prefixIcon: Icons.lock_outline,
                     enabled: !_submitting,
-                    validator: (_) => _fieldErrors['password_confirmation'],
-                    onChanged: (_) => _clearFieldError('password_confirmation'),
+                    validator: (_) => _fieldErrors['new_password_confirmation'],
+                    onChanged: (_) =>
+                        _clearFieldError('new_password_confirmation'),
                   ),
                   if (_generalError != null) ...[
                     const SizedBox(height: AppSpacing.lg),
