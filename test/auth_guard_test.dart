@@ -94,18 +94,14 @@ Future<AuthRepositoryImpl> _repoFor(Map<String, dynamic> userJson) async {
   final cache = await CacheHelper.create();
   return AuthRepositoryImpl(
     AuthRemoteDataSource(_FakeApiClient(userJson)),
-    AuthLocalDataSource(
-      TokenStorage(const FlutterSecureStorage()),
-      cache,
-    ),
+    AuthLocalDataSource(TokenStorage(const FlutterSecureStorage()), cache),
   );
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a customer account is refused with the courier-only message',
-      () async {
+  test('a customer account is refused with the courier-only message', () async {
     final repo = await _repoFor(_user(role: 'customer', status: 'active'));
     final result = await repo.login(phone: '777555444', password: 'secret123');
     final failure = result.failureOrNull;
@@ -113,12 +109,11 @@ void main() {
     expect(failure!.message, contains('للموصّلين فقط'));
   });
 
-  test('a suspended courier is refused with the not-active message',
-      () async {
+  test('a suspended courier is refused with the suspended message', () async {
     final repo = await _repoFor(_user(role: 'courier', status: 'suspended'));
     final result = await repo.login(phone: '777555444', password: 'secret123');
     final failure = result.failureOrNull;
     expect(failure, isNotNull);
-    expect(failure!.message, contains('غير مفعّل'));
+    expect(failure!.message, 'حسابك موقوف، تواصل مع مدير النظام');
   });
 }
