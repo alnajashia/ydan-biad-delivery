@@ -81,7 +81,7 @@ abstract final class ErrorMessages {
   );
 
   static String get server => ErrorMessageLocale.pick(
-    'حدث خطأ في الخادم، حاول لاحقاً.',
+    'حدث خطأ، حاول لاحقاً.',
     'A server error occurred. Please try again later.',
   );
 
@@ -91,7 +91,7 @@ abstract final class ErrorMessages {
   );
 
   static String get timeout => ErrorMessageLocale.pick(
-    'انتهت مهلة الاتصال بالخادم، حاول مجدداً.',
+    'انتهت مهلة الاتصال، حاول مجدداً.',
     'The connection to the server timed out. Please try again.',
   );
 
@@ -99,7 +99,7 @@ abstract final class ErrorMessages {
       ErrorMessageLocale.pick('تم إلغاء الطلب.', 'The request was cancelled.');
 
   static String get cache => ErrorMessageLocale.pick(
-    'حدث خطأ في التخزين المحلي.',
+    'حدث خطأ، حاول مجدداً.',
     'A local storage error occurred.',
   );
 
