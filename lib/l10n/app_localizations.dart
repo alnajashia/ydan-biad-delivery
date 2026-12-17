@@ -674,6 +674,18 @@ abstract class AppLocalizations {
   /// **'أدخل كلمة المرور'**
   String get passwordRequired;
 
+  /// No description provided for @showPassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار كلمة المرور'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء كلمة المرور'**
+  String get hidePassword;
+
   /// No description provided for @phoneCopied.
   ///
   /// In ar, this message translates to:

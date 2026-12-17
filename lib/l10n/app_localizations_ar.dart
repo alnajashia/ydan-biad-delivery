@@ -309,6 +309,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passwordRequired => 'أدخل كلمة المرور';
 
   @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
   String get phoneCopied => 'تم نسخ رقم الهاتف';
 
   @override

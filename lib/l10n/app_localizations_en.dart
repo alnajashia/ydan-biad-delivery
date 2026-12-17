@@ -312,6 +312,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordRequired => 'Enter the password';
 
   @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
   String get phoneCopied => 'Phone number copied';
 
   @override

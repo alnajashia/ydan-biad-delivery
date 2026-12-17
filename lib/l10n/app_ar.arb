@@ -141,6 +141,8 @@
   "passwordHint": "أدخل كلمة المرور",
   "passwordLabel": "كلمة المرور",
   "passwordRequired": "أدخل كلمة المرور",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور",
   "phoneCopied": "تم نسخ رقم الهاتف",
   "phoneHint": "7XX XXX XXX",
   "phoneInvalid": "أدخل رقم هاتف يمني صحيح يبدأ بـ 7",
