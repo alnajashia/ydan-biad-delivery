@@ -13,7 +13,7 @@ import '../widgets/password_form_widgets.dart';
 /// managed by the administration and stays read-only in the
 /// profile; this screen only sends the current password plus the
 /// new one (with confirmation and eye toggles) to
-/// POST /auth/change-password.
+/// POST /me/password.
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key, this.repository});
 
@@ -33,8 +33,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _submitting = false;
   String? _generalError;
 
-  /// Field errors by backend key (current_password / password /
-  /// password_confirmation), from local validation or the server.
+  /// Field errors by backend key (current_password / new_password /
+  /// new_password_confirmation), from local validation or the server.
   final Map<String, String> _fieldErrors = {};
 
   AuthRepository get _repository => widget.repository ?? sl<AuthRepository>();
@@ -61,16 +61,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       errors['current_password'] = l10n.currentPasswordRequired;
     }
     if (_newPassword.text.isEmpty) {
-      errors['password'] = l10n.newPasswordRequired;
+      errors['new_password'] = l10n.newPasswordRequired;
     } else if (_newPassword.text.length < 8) {
-      errors['password'] = l10n.newPasswordTooShort;
+      errors['new_password'] = l10n.newPasswordTooShort;
     } else if (_newPassword.text == _currentPassword.text) {
-      errors['password'] = l10n.passwordSameAsCurrent;
+      errors['new_password'] = l10n.passwordSameAsCurrent;
     }
     if (_confirmPassword.text.isEmpty) {
-      errors['password_confirmation'] = l10n.confirmPasswordRequired;
+      errors['new_password_confirmation'] = l10n.confirmPasswordRequired;
     } else if (_confirmPassword.text != _newPassword.text) {
-      errors['password_confirmation'] = l10n.passwordsDoNotMatch;
+      errors['new_password_confirmation'] = l10n.passwordsDoNotMatch;
     }
     if (errors.isNotEmpty) {
       setState(() {
@@ -160,8 +160,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   textInputAction: TextInputAction.next,
                   prefixIcon: Icons.lock_reset_outlined,
                   enabled: !_submitting,
-                  validator: (_) => _fieldErrors['password'],
-                  onChanged: (_) => _clearFieldError('password'),
+                  validator: (_) => _fieldErrors['new_password'],
+                  onChanged: (_) => _clearFieldError('new_password'),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -172,8 +172,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   textInputAction: TextInputAction.done,
                   prefixIcon: Icons.lock_outline,
                   enabled: !_submitting,
-                  validator: (_) => _fieldErrors['password_confirmation'],
-                  onChanged: (_) => _clearFieldError('password_confirmation'),
+                  validator: (_) => _fieldErrors['new_password_confirmation'],
+                  onChanged: (_) =>
+                      _clearFieldError('new_password_confirmation'),
                 ),
                 if (_generalError != null) ...[
                   const SizedBox(height: AppSpacing.lg),
