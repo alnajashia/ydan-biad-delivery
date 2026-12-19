@@ -36,6 +36,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       widget.store ?? sl<CourierTaskStore>();
 
   bool _loading = true;
+  bool _opening = false;
   String? _error;
   List<DeliveryTask> _items = [];
 
@@ -73,6 +74,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       tasks.where((t) => _store.isFavorite(t.id)).toList();
 
   Future<void> _openTask(DeliveryTask task) async {
+    if (_opening) return;
+    _opening = true;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
@@ -82,6 +85,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ),
       ),
     );
+    _opening = false;
     if (changed == true && mounted) _load();
   }
 

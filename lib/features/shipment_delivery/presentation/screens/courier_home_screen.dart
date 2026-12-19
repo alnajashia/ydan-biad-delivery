@@ -55,6 +55,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
       widget.store ?? sl<CourierTaskStore>();
 
   bool _loading = true;
+  bool _opening = false;
   String? _error;
   List<DeliveryTask> _live = [];
   List<DeliveryTask> _merged = [];
@@ -110,6 +111,8 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
   }
 
   Future<void> _openTask(DeliveryTask task) async {
+    if (_opening) return;
+    _opening = true;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
@@ -119,10 +122,13 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         ),
       ),
     );
+    _opening = false;
     if (changed == true && mounted) _load();
   }
 
   Future<void> _openFavorites() async {
+    if (_opening) return;
+    _opening = true;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => FavoritesScreen(
@@ -131,6 +137,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         ),
       ),
     );
+    _opening = false;
     if (mounted) setState(() {});
   }
 

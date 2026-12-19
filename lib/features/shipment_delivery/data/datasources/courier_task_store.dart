@@ -31,6 +31,7 @@ class CourierTaskStore {
   Set<int> _completed = {};
   List<DeliveryTask> _cached = [];
   bool _loaded = false;
+  final Set<int> _togglingFavorite = {};
 
   Set<int> get favorites => Set.unmodifiable(_favorites);
   Set<int> get inProgressIds => Set.unmodifiable(_inProgress);
@@ -67,12 +68,18 @@ class CourierTaskStore {
   }
 
   Future<void> toggleFavorite(int id) async {
-    await load();
-    if (!_favorites.add(id)) _favorites.remove(id);
-    await _cache.setString(
-      StorageKeys.courierFavorites,
-      jsonEncode(_favorites.toList()),
-    );
+    // A rapid double tap must not toggle twice (back to the start).
+    if (!_togglingFavorite.add(id)) return;
+    try {
+      await load();
+      if (!_favorites.add(id)) _favorites.remove(id);
+      await _cache.setString(
+        StorageKeys.courierFavorites,
+        jsonEncode(_favorites.toList()),
+      );
+    } finally {
+      _togglingFavorite.remove(id);
+    }
   }
 
   Future<void> markInProgress(int id) async {
