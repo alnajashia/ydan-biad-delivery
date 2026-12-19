@@ -11,7 +11,23 @@ import '../../../../core/utils/app_validators.dart';
 /// when the device cannot open the link, the number/link is copied
 /// to the clipboard instead and the courier is told so — nothing
 /// fails silently.
+final Set<String> _openingLinks = {};
+
 Future<void> _openOrCopy(
+  BuildContext context,
+  Uri uri,
+  String clipboardText,
+) async {
+  // A rapid double tap must not open the external app twice.
+  if (!_openingLinks.add(uri.toString())) return;
+  try {
+    await _openOrCopyOnce(context, uri, clipboardText);
+  } finally {
+    _openingLinks.remove(uri.toString());
+  }
+}
+
+Future<void> _openOrCopyOnce(
   BuildContext context,
   Uri uri,
   String clipboardText,

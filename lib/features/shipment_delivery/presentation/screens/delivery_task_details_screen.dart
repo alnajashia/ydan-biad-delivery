@@ -62,6 +62,7 @@ class _DeliveryTaskDetailsScreenState
   bool _loading = true;
   String? _error;
   bool _busy = false;
+  bool _opening = false;
   Set<int> _verifiedIds = {};
 
   @override
@@ -102,6 +103,8 @@ class _DeliveryTaskDetailsScreenState
       _task.parcels.isNotEmpty && _verifiedIds.length >= _task.parcels.length;
 
   Future<void> _openVerification() async {
+    if (_opening) return;
+    _opening = true;
     final verified = await Navigator.of(context).push<Set<int>>(
       MaterialPageRoute(
         builder: (_) => ParcelVerificationScreen(
@@ -110,6 +113,7 @@ class _DeliveryTaskDetailsScreenState
         ),
       ),
     );
+    _opening = false;
     if (verified != null && mounted) {
       setState(() => _verifiedIds = verified);
     }

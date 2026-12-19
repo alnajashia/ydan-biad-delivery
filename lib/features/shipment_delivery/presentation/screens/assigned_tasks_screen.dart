@@ -48,6 +48,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
 
   AssignedTasksFilter _filter = AssignedTasksFilter.current;
   bool _loading = true;
+  bool _opening = false;
   String? _error;
   List<DeliveryTask> _live = [];
   List<DeliveryTask> _merged = [];
@@ -114,6 +115,8 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   }
 
   Future<void> _openTask(DeliveryTask task) async {
+    if (_opening) return;
+    _opening = true;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
@@ -123,6 +126,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
         ),
       ),
     );
+    _opening = false;
     if (changed == true && mounted) _load();
   }
 
