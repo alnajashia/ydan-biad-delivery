@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
 import 'app_button.dart';
+import 'app_lottie.dart';
 
 /// Full-screen loading indicator.
 class AppLoading extends StatelessWidget {
@@ -73,12 +74,16 @@ class AppEmptyView extends StatelessWidget {
     super.key,
     required this.message,
     this.icon = Icons.inbox_outlined,
+    this.lottieAsset,
     this.actionLabel,
     this.onAction,
   });
 
   final String message;
   final IconData icon;
+
+  /// When set, a brand Lottie animation replaces [icon].
+  final String? lottieAsset;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -91,7 +96,10 @@ class AppEmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.onSurfaceVariant),
+            if (lottieAsset != null)
+              AppLottie(asset: lottieAsset!, size: 180)
+            else
+              Icon(icon, size: 56, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: AppSpacing.lg),
             Text(
               message,

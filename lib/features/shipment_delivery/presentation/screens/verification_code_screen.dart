@@ -5,6 +5,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../widgets/delivery_chrome.dart';
 
@@ -61,9 +62,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
       return;
     }
     final done = await Navigator.of(context).pushReplacement<bool, bool>(
-      MaterialPageRoute(
-        builder: widget.successBuilder,
-      ),
+      MaterialPageRoute(builder: widget.successBuilder),
     );
     if (done == true && mounted) Navigator.of(context).pop(true);
   }
@@ -89,7 +88,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
       ),
       children: [
         const Center(
-          child: PeachIconCircle(icon: Icons.key_outlined),
+          child: AppLottie(asset: AppLottieAssets.phoneVerification, size: 160),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
@@ -125,9 +124,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
             hintText: l10n.codeLabel,
             counterText: '',
             errorText: _error,
-            border: OutlineInputBorder(
-              borderRadius: AppRadius.borderMd,
-            ),
+            border: OutlineInputBorder(borderRadius: AppRadius.borderMd),
           ),
         ),
       ],
@@ -162,15 +159,11 @@ class ShipmentDeliveredScreen extends StatelessWidget {
         onPressed: () => Navigator.of(context).pop(true),
       ),
       children: [
-        Center(
-          child: Container(
-            width: 150,
-            height: 150,
-            decoration: const BoxDecoration(
-              color: AppColors.secondary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check, color: AppColors.white, size: 84),
+        const Center(
+          child: AppLottie(
+            asset: AppLottieAssets.successConfirmation,
+            size: 180,
+            repeat: false,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),

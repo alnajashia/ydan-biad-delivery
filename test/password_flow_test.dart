@@ -150,6 +150,14 @@ Future<void> _open(WidgetTester tester, Widget screen) async {
   await tester.pumpAndSettle();
 }
 
+/// Bounded pumping for screens carrying a looping brand Lottie
+/// animation, which by design never lets `pumpAndSettle` settle.
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   group('AuthRemoteDataSource password endpoints', () {
     test(
@@ -205,7 +213,7 @@ void main() {
       expect(find.text('استعادة كلمة المرور'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, '777555444');
       await tester.tap(find.text('إرسال رمز التحقق'));
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester);
       expect(repo.calls, ['forgot:777555444']);
       expect(find.text('رمز التحقق'), findsOneWidget);
       // Both password fields carry the eye toggle.
@@ -214,14 +222,22 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(0), '123456');
       await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
       await tester.enterText(find.byType(TextFormField).at(2), 'different-1');
+      // The phone-verification animation lengthens the form;
+      // scroll the submit button into view like a user would.
+      await tester.ensureVisible(find.text('تعيين كلمة المرور الجديدة'));
+      await _pumpFrames(tester);
       await tester.tap(find.text('تعيين كلمة المرور الجديدة'));
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester);
       expect(find.text('كلمتا المرور غير متطابقتين'), findsOneWidget);
       expect(repo.calls, hasLength(1));
 
       await tester.enterText(find.byType(TextFormField).at(2), 'new-secret-1');
+      // The phone-verification animation lengthens the form;
+      // scroll the submit button into view like a user would.
+      await tester.ensureVisible(find.text('تعيين كلمة المرور الجديدة'));
+      await _pumpFrames(tester);
       await tester.tap(find.text('تعيين كلمة المرور الجديدة'));
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester);
       expect(repo.calls.last, 'reset:777555444:123456:new-secret-1');
       expect(
         find.textContaining('سجّل الدخول الآن بكلمة المرور الجديدة'),
