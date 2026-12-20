@@ -7,6 +7,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
@@ -43,8 +44,7 @@ class AssignedTasksScreen extends StatefulWidget {
 class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   late final CourierRepository _repository =
       widget.repository ?? sl<CourierRepository>();
-  late final CourierTaskStore _store =
-      widget.store ?? sl<CourierTaskStore>();
+  late final CourierTaskStore _store = widget.store ?? sl<CourierTaskStore>();
 
   AssignedTasksFilter _filter = AssignedTasksFilter.current;
   bool _loading = true;
@@ -87,22 +87,26 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     final liveIds = {for (final t in _live) t.id};
     return switch (_filter) {
       AssignedTasksFilter.all => _merged,
-      AssignedTasksFilter.current => _merged
-          .where(
-            (t) =>
-                (liveIds.contains(t.id) && isCurrentTaskStatus(t.status)) ||
-                _store.isInProgress(t.id),
-          )
-          .toList(),
-      AssignedTasksFilter.notDone => _merged
-          .where((t) => _store.stateOf(t) == CourierTaskState.notDone)
-          .toList(),
-      AssignedTasksFilter.inProgress => _merged
-          .where((t) => _store.stateOf(t) == CourierTaskState.inProgress)
-          .toList(),
-      AssignedTasksFilter.done => _merged
-          .where((t) => _store.stateOf(t) == CourierTaskState.done)
-          .toList(),
+      AssignedTasksFilter.current =>
+        _merged
+            .where(
+              (t) =>
+                  (liveIds.contains(t.id) && isCurrentTaskStatus(t.status)) ||
+                  _store.isInProgress(t.id),
+            )
+            .toList(),
+      AssignedTasksFilter.notDone =>
+        _merged
+            .where((t) => _store.stateOf(t) == CourierTaskState.notDone)
+            .toList(),
+      AssignedTasksFilter.inProgress =>
+        _merged
+            .where((t) => _store.stateOf(t) == CourierTaskState.inProgress)
+            .toList(),
+      AssignedTasksFilter.done =>
+        _merged
+            .where((t) => _store.stateOf(t) == CourierTaskState.done)
+            .toList(),
     };
   }
 
@@ -135,10 +139,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     final l10n = context.l10n;
     final items = _filtered;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.assignedTasksTitle),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text(l10n.assignedTasksTitle), centerTitle: true),
       body: Column(
         children: [
           SingleChildScrollView(
@@ -188,7 +189,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
                       children: [
                         const SizedBox(height: 120),
                         AppEmptyView(
-                          icon: Icons.assignment_outlined,
+                          lottieAsset: AppLottieAssets.onboardingDelivery,
                           message: l10n.emptyAssignedTasks,
                         ),
                       ],

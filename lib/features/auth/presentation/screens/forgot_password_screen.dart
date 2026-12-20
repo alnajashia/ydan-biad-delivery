@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../widgets/password_form_widgets.dart';
@@ -164,12 +165,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         setState(() => _submitting = false);
         // Not awaited: the submit is done; the modal dialog owns
         // the screen now and the button must not stay in loading.
-        unawaited(showPasswordSuccessAndPop(
-          context,
-          title: l10n.changePasswordTitle,
-          message: message ?? l10n.passwordResetSuccess,
-          okLabel: l10n.okButton,
-        ));
+        unawaited(
+          showPasswordSuccessAndPop(
+            context,
+            title: l10n.changePasswordTitle,
+            message: message ?? l10n.passwordResetSuccess,
+            okLabel: l10n.okButton,
+          ),
+        );
       },
     );
   }
@@ -218,6 +221,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     onPressed: _submitting ? null : _sendCode,
                   ),
                 ] else ...[
+                  const Center(
+                    child: AppLottie(
+                      asset: AppLottieAssets.phoneVerification,
+                      size: 150,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   if (_infoMessage != null) ...[
                     PasswordMessageBanner(
                       message: _infoMessage!,

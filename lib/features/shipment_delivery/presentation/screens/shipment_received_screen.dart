@@ -5,6 +5,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../widgets/delivery_chrome.dart';
 
@@ -48,15 +49,11 @@ class ShipmentReceivedScreen extends StatelessWidget {
         onPressed: () => Navigator.of(context).pop(true),
       ),
       children: [
-        Center(
-          child: Container(
-            width: 150,
-            height: 150,
-            decoration: const BoxDecoration(
-              color: AppColors.secondary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check, color: AppColors.white, size: 84),
+        const Center(
+          child: AppLottie(
+            asset: AppLottieAssets.successConfirmation,
+            size: 180,
+            repeat: false,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
