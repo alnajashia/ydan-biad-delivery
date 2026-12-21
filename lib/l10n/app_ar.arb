@@ -229,5 +229,8 @@
   "passwordSameAsCurrent": "كلمة المرور الجديدة يجب أن تختلف عن الحالية",
   "changePasswordButton": "حفظ كلمة المرور الجديدة",
   "passwordChangedSuccess": "تم تغيير كلمة المرور بنجاح.",
-  "okButton": "حسناً"
+  "okButton": "حسناً",
+  "notWeighedYet": "لم يوزن بعد",
+  "priceNotCalculatedYet": "لم يحسب بعد",
+  "notArrivedSenderBranchYet": "لم تصل إلى فرع الإرسال بعد"
 }

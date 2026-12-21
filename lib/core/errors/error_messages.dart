@@ -198,6 +198,22 @@ abstract final class ErrorMessages {
   static String? knownBackendArabic(String raw) {
     final lower = raw.trim().toLowerCase();
     const table = <(String, String)>[
+      (
+        'actual weight must be at least',
+        'الوزن الفعلي صغير جدًا، أدخل وزنًا صحيحًا أكبر من صفر ثم حاول مجدداً.',
+      ),
+      (
+        'actual weight must not be greater',
+        'الوزن الفعلي كبير جدًا، راجع الوزن المدخل ثم حاول مجدداً.',
+      ),
+      (
+        'actual weight must be a number',
+        'الوزن الفعلي غير صحيح، أدخل الوزن بالأرقام فقط، مثال: 2.5',
+      ),
+      (
+        'actual weight',
+        'الوزن الفعلي غير صحيح، راجع الوزن المدخل ثم حاول مجدداً.',
+      ),
       ('current password is incorrect', 'كلمة المرور الحالية غير صحيحة.'),
       ('current password is invalid', 'كلمة المرور الحالية غير صحيحة.'),
       ('credentials are incorrect', 'رقم الهاتف أو كلمة المرور غير صحيحة'),

@@ -55,10 +55,7 @@ void main() {
 
     test('current statuses are the ones the backend still lists', () {
       expect(isCurrentTaskStatus(ShipmentStatus.awaitingPickup), isTrue);
-      expect(
-        isCurrentTaskStatus(ShipmentStatus.atDestinationBranch),
-        isTrue,
-      );
+      expect(isCurrentTaskStatus(ShipmentStatus.atDestinationBranch), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.outForDelivery), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.toSourceBranch), isFalse);
       expect(isCurrentTaskStatus(ShipmentStatus.atSourceBranch), isFalse);
@@ -68,20 +65,27 @@ void main() {
   });
 
   group('ShipmentPriceBreakdown (ShipmentPricingService formula)', () {
-    test('pickup task: total is all shipping charge, no delivery fee', () {
+    test('pre-receipt pickup: no sender branch and no price yet', () {
       final b = calculatePriceBreakdown(pickupTask(), 6.8);
-      expect(b.routeLabel, 'صنعاء - تعز');
+      expect(b.senderBranchName, isNull);
+      expect(b.receiverBranchName, 'تعز');
       expect(b.totalWeightKg, 6.8);
       expect(b.parcelCount, 3);
       expect(b.deliveryFeeRial, 0);
       expect(b.hasDeliveryFee, isFalse);
+      // Entered weight alone never fabricates a price.
+      expect(b.shippingChargeRial, isNull);
+      expect(b.totalRial, isNull);
+      expect(b.isPriceCalculated, isFalse);
+    });
+
+    test('weighed pickup: total is all shipping charge, no delivery fee', () {
+      final b = calculatePriceBreakdown(weighedPickupTask(), 6.8);
+      expect(b.senderBranchName, isNull);
       expect(b.shippingChargeRial, 4500);
       expect(b.totalRial, 4500);
-      // The formula identity always holds.
-      expect(
-        b.shippingChargeRial + b.deliveryFeeRial,
-        b.totalRial,
-      );
+      expect(b.isPriceCalculated, isTrue);
+      expect(b.shippingChargeRial! + b.deliveryFeeRial, b.totalRial);
     });
 
     test('delivery task: total = shipping charge + delivery fee', () {
@@ -90,14 +94,11 @@ void main() {
       expect(b.hasDeliveryFee, isTrue);
       expect(b.shippingChargeRial, 1500);
       expect(b.totalRial, 2000);
-      expect(
-        b.shippingChargeRial + b.deliveryFeeRial,
-        b.totalRial,
-      );
+      expect(b.shippingChargeRial! + b.deliveryFeeRial, b.totalRial);
     });
 
     test('entered weight never changes the backend system total', () {
-      final b = calculatePriceBreakdown(pickupTask(), 99.5);
+      final b = calculatePriceBreakdown(weighedPickupTask(), 99.5);
       expect(b.totalRial, 4500);
       expect(b.shippingChargeRial, 4500);
     });
@@ -141,15 +142,19 @@ void main() {
       final store = await testTaskStore();
       await store.cacheTasks([pickupTask(), deliveryTask()]);
 
-      final reloaded = CourierTaskStore(CacheHelper(
-        await SharedPreferences.getInstance(),
-      ));
+      final reloaded = CourierTaskStore(
+        CacheHelper(await SharedPreferences.getInstance()),
+      );
       await reloaded.load();
       expect(reloaded.cachedTasks, hasLength(2));
       final cached = reloaded.cachedTasks.firstWhere((t) => t.id == 12525);
       expect(cached.recipientName, 'محمد الحداد');
       expect(cached.parcels, hasLength(3));
-      expect(cached.routeLabel, 'صنعاء - تعز');
+      // Cached pre-receipt task keeps its nulls (no fabricated
+      // branch/weight/price after a round-trip).
+      expect(cached.senderBranchName, isNull);
+      expect(cached.totalWeightKg, isNull);
+      expect(cached.totalPriceRial, isNull);
       expect(cached.hasCoordinates, isTrue);
 
       // Merging live tasks keeps each id once.

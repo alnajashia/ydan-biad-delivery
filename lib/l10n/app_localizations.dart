@@ -1207,6 +1207,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'حسناً'**
   String get okButton;
+
+  /// No description provided for @notWeighedYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يوزن بعد'**
+  String get notWeighedYet;
+
+  /// No description provided for @priceNotCalculatedYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يحسب بعد'**
+  String get priceNotCalculatedYet;
+
+  /// No description provided for @notArrivedSenderBranchYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تصل إلى فرع الإرسال بعد'**
+  String get notArrivedSenderBranchYet;
 }
 
 class _AppLocalizationsDelegate

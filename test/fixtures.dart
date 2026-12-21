@@ -11,7 +11,8 @@ import 'package:ydan_biad_delivery/features/shipment_delivery/domain/repositorie
 import 'package:ydan_biad_delivery/l10n/app_localizations.dart';
 
 /// A pickup task exactly as `GET /courier/tasks/{id}` returns it
-/// (shipment #12525 from the designs, as real backend JSON).
+/// BEFORE branch receipt (pre-receipt model): no sender branch, no
+/// weight and no price yet — all null, never fabricated.
 Map<String, dynamic> pickupTaskJson() => {
   'id': 12525,
   'tracking_number': 'YB-12525',
@@ -27,10 +28,10 @@ Map<String, dynamic> pickupTaskJson() => {
   'pickup_address': 'شارع حدة، جوار سوبر ماركت المدينة',
   'pickup_latitude': 15.3694,
   'pickup_longitude': 44.1910,
-  'sender_branch': {'id': 1, 'name': 'صنعاء'},
+  'sender_branch': null,
   'receiver_branch': {'id': 2, 'name': 'تعز'},
-  'total_weight': 6.8,
-  'total_price': 4500,
+  'total_weight': null,
+  'total_price': null,
   'delivery_fee': null,
   'parcels_count': 3,
   'notes': null,
@@ -46,7 +47,7 @@ Map<String, dynamic> pickupTaskJson() => {
       'type_code': 'electronics',
       'description': 'هاتف محمول',
       'item_count': 1,
-      'weight': 2.5,
+      'weight': null,
       'is_fragile': true,
       'has_chemicals': false,
       'sensitivity_level': 1,
@@ -57,7 +58,7 @@ Map<String, dynamic> pickupTaskJson() => {
       'type_code': 'clothes',
       'description': 'ملابس شتوية',
       'item_count': 3,
-      'weight': 1.8,
+      'weight': null,
       'is_fragile': false,
       'has_chemicals': false,
       'sensitivity_level': 0,
@@ -68,7 +69,7 @@ Map<String, dynamic> pickupTaskJson() => {
       'type_code': 'documents',
       'description': 'أوراق رسمية',
       'item_count': 1,
-      'weight': 2.5,
+      'weight': null,
       'is_fragile': false,
       'has_chemicals': false,
       'sensitivity_level': 0,
@@ -127,6 +128,20 @@ Map<String, dynamic> deliveryTaskJson({
 };
 
 DeliveryTask pickupTask() => DeliveryTask.fromJson(pickupTaskJson());
+
+/// The same pickup AFTER the courier weighed it and verify-pickup
+/// recorded the actual weight: weight + calculated price exist,
+/// the sender branch is still null until branch receipt.
+Map<String, dynamic> weighedPickupTaskJson({double totalWeight = 6.8}) {
+  final json = pickupTaskJson();
+  json['status'] = 'to_source_branch';
+  json['total_weight'] = totalWeight;
+  json['total_price'] = 4500;
+  return json;
+}
+
+DeliveryTask weighedPickupTask({double totalWeight = 6.8}) =>
+    DeliveryTask.fromJson(weighedPickupTaskJson(totalWeight: totalWeight));
 DeliveryTask deliveryTask({String status = 'at_destination_branch'}) =>
     DeliveryTask.fromJson(deliveryTaskJson(status: status));
 
@@ -142,6 +157,7 @@ class FakeCourierRepository implements CourierRepository {
 
   String? verifyPickupCode;
   int? verifyPickupId;
+  double? verifyPickupActualWeightKg;
   int? startDeliveryId;
   String? verifyDeliveryCode;
   int? verifyDeliveryId;
@@ -184,10 +200,12 @@ class FakeCourierRepository implements CourierRepository {
   @override
   Future<Result<PickupVerificationResult>> verifyPickup(
     int id,
-    String code,
-  ) async {
+    String code, {
+    double? actualWeightKg,
+  }) async {
     verifyPickupId = id;
     verifyPickupCode = code;
+    verifyPickupActualWeightKg = actualWeightKg;
     if (code != '1234') {
       return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
     }
@@ -195,7 +213,9 @@ class FakeCourierRepository implements CourierRepository {
       PickupVerificationResult(
         // Phase 8: verify-pickup returns the SAME pickup code the
         // sender gave the courier — no BR- prefix, no new code.
-        task: pickupTask(),
+        // Backend records the sent actual weight and calculates
+        // the price from it; sender branch stays null.
+        task: weighedPickupTask(totalWeight: actualWeightKg ?? 6.8),
         branchConfirmationCode: code,
       ),
     );
@@ -206,7 +226,6 @@ class FakeCourierRepository implements CourierRepository {
     startDeliveryId = id;
     return Success(deliveryTask(status: 'out_for_delivery'));
   }
-
 
   @override
   Future<Result<DeliveryTask>> verifyDelivery(int id, String code) async {

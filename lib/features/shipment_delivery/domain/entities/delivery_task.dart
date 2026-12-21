@@ -23,17 +23,24 @@ class DeliveryParcel {
   final String description;
   final int itemCount;
 
-  /// The weight declared for this parcel (kg) — the weights screen
-  /// starts from it and lets the courier correct it.
-  final double weightKg;
+  /// Actual weight of this parcel (kg), or null while it has not
+  /// been weighed yet («لم يوزن بعد») — never a fabricated 0/1 kg.
+  final double? weightKg;
   final bool isFragile;
   final bool hasChemicals;
   final int sensitivityLevel;
   final DateTime? verifiedAt;
 
-  double get initialWeightKg => weightKg;
+  double? get initialWeightKg => weightKg;
 
   bool get isVerified => verifiedAt != null;
+
+  /// «2.50 كجم», or «لم يوزن بعد» while this parcel is unweighed.
+  String weightLabelFor(AppLocalizations l10n) {
+    final weight = weightKg;
+    if (weight == null) return l10n.notWeighedYet;
+    return l10n.kgValue(weight.toStringAsFixed(2));
+  }
 
   /// Round-trip for the on-device task cache (favorites / past
   /// tasks): the backend list only returns current tasks, so tasks
@@ -87,7 +94,8 @@ class DeliveryParcel {
       typeCode: json['type_code']?.toString() ?? 'other',
       description: json['description']?.toString() ?? '',
       itemCount: (json['item_count'] as num?)?.toInt() ?? 1,
-      weightKg: (json['weight'] as num?)?.toDouble() ?? 0,
+      // Null (or a stale cached 0) means not weighed yet.
+      weightKg: _positiveOrNull(json['weight']),
       isFragile: json['is_fragile'] == true,
       hasChemicals: json['has_chemicals'] == true,
       sensitivityLevel: (json['sensitivity_level'] as num?)?.toInt() ?? 0,
@@ -155,12 +163,16 @@ class DeliveryTask {
   final String? receiverBranchName;
 
   /// System total the customer pays (﷼), from `total_price`.
-  final int totalPriceRial;
+  /// Null until the actual weight is recorded and the backend
+  /// calculates it («لم يحسب بعد») — never a fabricated 0.
+  final int? totalPriceRial;
 
   /// Home-delivery fee (﷼) when one was charged, from `delivery_fee`.
   final int? deliveryFeeRial;
 
-  final double totalWeightKg;
+  /// Total actual weight (kg) from `total_weight`, or null while
+  /// the shipment has not been weighed («لم يوزن بعد»).
+  final double? totalWeightKg;
   final List<DeliveryParcel> parcels;
 
   /// Parcel count when the parcels themselves were not loaded
@@ -200,10 +212,7 @@ class DeliveryTask {
             'latitude': latitude,
             'longitude': longitude,
           },
-    'schedule': {
-      'scheduled_date': deliveryDateLabel,
-      'time_slot': timeSlot,
-    },
+    'schedule': {'scheduled_date': deliveryDateLabel, 'time_slot': timeSlot},
     'sender_branch': senderBranchName == null
         ? null
         : {'name': senderBranchName},
@@ -218,16 +227,42 @@ class DeliveryTask {
     'notes': notes,
   };
 
-  /// «صنعاء - تعز» style route from the two branch names.
-  String get routeLabel {
-    final from = senderBranchName ?? '';
+  /// «صنعاء - تعز» style route from the two branch names. Before
+  /// branch receipt there is NO sender branch yet, so the route
+  /// starts with «لم تصل إلى فرع الإرسال بعد» instead of inventing
+  /// (or silently dropping) the sending side.
+  String routeLabelFor(AppLocalizations l10n) {
+    final from = senderBranchName ?? l10n.notArrivedSenderBranchYet;
     final to = receiverBranchName ?? '';
-    if (from.isEmpty) return to;
     if (to.isEmpty) return from;
     return '$from - $to';
   }
 
-  int get totalFeeRial => totalPriceRial;
+  /// Sender branch name, or «لم تصل إلى فرع الإرسال بعد» while the
+  /// shipment is still with the sender / on its way to the branch.
+  /// Weighing at pickup never assigns a sender branch.
+  String senderBranchLabelFor(AppLocalizations l10n) =>
+      senderBranchName ?? l10n.notArrivedSenderBranchYet;
+
+  /// «6.80 كجم», or «لم يوزن بعد» while unweighed.
+  String totalWeightLabelFor(AppLocalizations l10n) {
+    final weight = totalWeightKg;
+    if (weight == null) return l10n.notWeighedYet;
+    return l10n.kgValue(weight.toStringAsFixed(2));
+  }
+
+  /// «4,500 ريال», or «لم يحسب بعد» while the price is unknown.
+  /// The price exists only after an actual weight, so a price
+  /// without a weight is never shown.
+  String totalPriceLabelFor(AppLocalizations l10n) {
+    final price = totalPriceRial;
+    if (price == null || totalWeightKg == null) {
+      return l10n.priceNotCalculatedYet;
+    }
+    return l10n.rialValue(_groupThousands(price));
+  }
+
+  int? get totalFeeRial => totalPriceRial;
 
   String parcelsSummaryLabel(AppLocalizations l10n) =>
       parcels.map((p) => p.typeLabelFor(l10n)).toSet().join(' - ');
@@ -266,9 +301,7 @@ class DeliveryTask {
     final parcels = rawParcels is List
         ? rawParcels
               .whereType<Map>()
-              .map(
-                (e) => DeliveryParcel.fromJson(Map<String, dynamic>.from(e)),
-              )
+              .map((e) => DeliveryParcel.fromJson(Map<String, dynamic>.from(e)))
               .toList()
         : const <DeliveryParcel>[];
 
@@ -285,11 +318,9 @@ class DeliveryTask {
     double? lat;
     double? lng;
     if (kind == CourierTaskKind.pickup) {
-      city =
-          json['pickup_area_name']?.toString() ??
-          json['pickup_branch_name']?.toString() ??
-          branchName('sender_branch') ??
-          '';
+      // Pickup area only: before branch receipt there is no sender
+      // branch, and it must never stand in for the pickup address.
+      city = json['pickup_area_name']?.toString() ?? '';
       details = json['pickup_address']?.toString() ?? '';
       lat = (json['pickup_latitude'] as num?)?.toDouble();
       lng = (json['pickup_longitude'] as num?)?.toDouble();
@@ -332,11 +363,13 @@ class DeliveryTask {
       timeSlot: scheduleMap?['time_slot']?.toString(),
       senderBranchName: branchName('sender_branch'),
       receiverBranchName: branchName('receiver_branch'),
-      totalPriceRial: ((json['total_price'] as num?)?.toDouble() ?? 0).round(),
+      totalPriceRial: json['total_price'] == null
+          ? null
+          : ((json['total_price'] as num).toDouble()).round(),
       deliveryFeeRial: json['delivery_fee'] == null
           ? null
           : ((json['delivery_fee'] as num).toDouble()).round(),
-      totalWeightKg: (json['total_weight'] as num?)?.toDouble() ?? 0,
+      totalWeightKg: _positiveOrNull(json['total_weight']),
       parcels: parcels,
       parcelsCount: (json['parcels_count'] as num?)?.toInt(),
       notes: json['notes']?.toString(),
@@ -377,4 +410,23 @@ class CourierTaskPage {
   bool get hasMore => currentPage < lastPage;
   int get pickupCount => counts['pickup'] ?? 0;
   int get deliveryCount => counts['delivery'] ?? 0;
+}
+
+/// A real weight is always > 0 (backend minimum 0.01 kg); null,
+/// zero or negative values — including stale cached fabrications —
+/// mean «لم يوزن بعد».
+double? _positiveOrNull(Object? value) {
+  final number = (value as num?)?.toDouble();
+  if (number == null || number <= 0) return null;
+  return number;
+}
+
+String _groupThousands(int value) {
+  final digits = value.abs().toString();
+  final buffer = StringBuffer(value < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  return buffer.toString();
 }

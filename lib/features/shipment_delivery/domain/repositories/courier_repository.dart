@@ -14,8 +14,15 @@ abstract interface class CourierRepository {
   /// Full detail of one of my tasks (404 surfaces as a failure).
   Future<Result<DeliveryTask>> task(int id);
 
-  /// Verify the sender's pickup code for a pickup task.
-  Future<Result<PickupVerificationResult>> verifyPickup(int id, String code);
+  /// Verify the sender's pickup code for a pickup task, sending
+  /// the courier-weighed total [actualWeightKg] so the backend
+  /// records it and calculates the price from it. Weighing never
+  /// assigns a sender branch — that happens at branch receipt.
+  Future<Result<PickupVerificationResult>> verifyPickup(
+    int id,
+    String code, {
+    double? actualWeightKg,
+  });
 
   /// Mark a delivery task as out for delivery.
   Future<Result<DeliveryTask>> startDelivery(int id);

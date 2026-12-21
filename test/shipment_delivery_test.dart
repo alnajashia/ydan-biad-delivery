@@ -11,13 +11,13 @@ void main() {
     expect(task.isPickup, isTrue);
     expect(task.pickupPerson, 'عبدالله جعفر');
     expect(task.parcels, hasLength(3));
-    expect(task.totalFeeRial, 4500);
-    expect(task.routeLabel, 'صنعاء - تعز');
+    // Pre-receipt: no sender branch, no weight, no price.
+    expect(task.senderBranchName, isNull);
+    expect(task.totalWeightKg, isNull);
+    expect(task.totalPriceRial, isNull);
+    expect(task.totalFeeRial, isNull);
+    expect(task.parcels.every((p) => p.weightKg == null), isTrue);
     expect(task.hasCoordinates, isTrue);
-    expect(
-      task.parcels.fold<double>(0, (s, p) => s + p.initialWeightKg),
-      closeTo(6.8, 0.001),
-    );
   });
 
   test('delivery task reads the home-delivery address snapshot', () {
@@ -46,30 +46,82 @@ void main() {
     expect(find.text('تم التحقق من 3 من 3'), findsOneWidget);
   });
 
-  testWidgets('weights screen totals the initial weights to 6.80 kg', (
-    tester,
-  ) async {
+  testWidgets('weights screen starts empty («لم يوزن بعد»), button grey '
+      'until real weights are entered, then totals them', (tester) async {
     await tester.pumpWidget(
       wrapScreen(ParcelWeightsScreen(task: pickupTask())),
     );
-    // The summary card sits below the fold in the test viewport; the
-    // ListView builds it lazily, so scroll it into view first.
+    // No fabricated prefill: fields are empty with the pending hint.
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      expect(tester.widget<TextField>(fields.at(i)).controller!.text, '');
+    }
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    expect(find.text('لم يوزن بعد'), findsWidgets);
+    expect(find.text('6.80 كجم'), findsNothing);
+    // Grey/disabled until every parcel is weighed.
+    final button = tester.widget<ElevatedButton>(
+      find.ancestor(
+        of: find.text('تم ادخال الاوزان'),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
+    await tester.pump();
+    await tester.enterText(fields.at(0), '2.5');
+    await tester.enterText(fields.at(1), '1.8');
+    await tester.enterText(fields.at(2), '2.5');
+    await tester.pump();
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pump();
     expect(find.text('6.80 كجم'), findsOneWidget);
   });
 
-  testWidgets('price screen shows the 4,500 rial system total', (
+  testWidgets('weights screen rejects a zero weight in plain Arabic', (
     tester,
   ) async {
+    await tester.pumpWidget(
+      wrapScreen(ParcelWeightsScreen(task: pickupTask())),
+    );
+    await tester.enterText(find.byType(TextField).first, '0');
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    expect(
+      find.text('أدخل وزنًا صحيحًا أكبر من صفر لكل طرد، مثال: 2.5'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('price screen before confirmation shows «لم يحسب بعد» and '
+      '«لم تصل إلى فرع الإرسال بعد», never a fabricated total', (tester) async {
     await tester.pumpWidget(
       wrapScreen(SystemPriceScreen(task: pickupTask(), totalWeightKg: 6.8)),
     );
     expect(find.text('سعر الشحن (المسار + الوزن)'), findsOneWidget);
+    expect(find.text('لم يحسب بعد'), findsNWidgets(2));
+    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('4,500 ريال'), findsNothing);
+    expect(find.text('0 ريال'), findsNothing);
+  });
+
+  testWidgets('price screen shows the real 4,500 total once the backend '
+      'calculated it from the actual weight', (tester) async {
+    await tester.pumpWidget(
+      wrapScreen(
+        SystemPriceScreen(task: weighedPickupTask(), totalWeightKg: 6.8),
+      ),
+    );
     // No delivery fee on this task, so the shipping charge and the
     // system total are the same number.
     expect(find.text('4,500 ريال'), findsNWidgets(2));
     expect(find.text('سيظهر هذا السعر للعميل على التطبيق'), findsOneWidget);
+    // Weighing still did not assign a sender branch.
+    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
   });
 
   testWidgets('price screen splits delivery fee out of the total', (

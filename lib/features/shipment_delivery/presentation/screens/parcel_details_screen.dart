@@ -28,11 +28,7 @@ class ParcelDetailsScreen extends StatelessWidget {
               color: AppColors.secondary,
               borderRadius: AppRadius.borderMd,
             ),
-            child: const Icon(
-              parcelTileIcon,
-              size: 40,
-              color: Colors.white,
-            ),
+            child: const Icon(parcelTileIcon, size: 40, color: Colors.white),
           ),
         ],
       ),
@@ -43,17 +39,11 @@ class ParcelDetailsScreen extends StatelessWidget {
             children: [
               _Row(label: l10n.parcelTypeLabel, value: parcel.typeLabel),
               if (parcel.description.isNotEmpty)
-                _Row(
-                  label: l10n.parcelDescription,
-                  value: parcel.description,
-                ),
-              _Row(
-                label: l10n.parcelItemCount,
-                value: '${parcel.itemCount}',
-              ),
+                _Row(label: l10n.parcelDescription, value: parcel.description),
+              _Row(label: l10n.parcelItemCount, value: '${parcel.itemCount}'),
               _Row(
                 label: l10n.parcelWeight,
-                value: l10n.kgValue(parcel.weightKg.toStringAsFixed(2)),
+                value: parcel.weightLabelFor(l10n),
               ),
               _Row(
                 label: l10n.parcelFragile,

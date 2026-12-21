@@ -7,13 +7,16 @@ import '../../domain/entities/delivery_task.dart';
 import '../../domain/entities/shipment_price_breakdown.dart';
 import '../widgets/delivery_chrome.dart';
 
-/// «سعر النظام» — the system price the customer will see in the app.
+/// «سعر النظام» — shown after weighing, before the sender's code.
 ///
-/// Breakdown follows `ShipmentPricingService` exactly: route price +
-/// price_per_kg × total weight + receiver-branch delivery fee. The
-/// courier API returns only the system total and the delivery fee,
-/// so the route + weight components are shown combined as the
-/// shipping charge (total − delivery fee) — no fee split is invented.
+/// Pre-receipt model: the backend calculates the price ONLY from
+/// the actual weight sent with verify-pickup, so before that
+/// confirmation there is usually no price yet — this screen then
+/// says «لم يحسب بعد» plainly and invents no total. If the backend
+/// already calculated a price from a recorded weight, the real
+/// breakdown is shown (shipping charge = total − delivery fee).
+/// The sender branch likewise stays «لم تصل إلى فرع الإرسال بعد»
+/// until branch receipt; weighing never assigns it.
 class SystemPriceScreen extends StatelessWidget {
   const SystemPriceScreen({
     super.key,
@@ -53,18 +56,26 @@ class SystemPriceScreen extends StatelessWidget {
         DeliveryCard(
           child: Column(
             children: [
-              _PriceRow(label: 'المسار', value: breakdown.routeLabel),
+              _PriceRow(
+                label: 'فرع الإرسال',
+                value:
+                    breakdown.senderBranchName ?? 'لم تصل إلى فرع الإرسال بعد',
+              ),
+              if (breakdown.receiverBranchName != null)
+                _PriceRow(
+                  label: 'فرع التسليم',
+                  value: breakdown.receiverBranchName!,
+                ),
               _PriceRow(
                 label: 'الوزن الإجمالي',
                 value: '${breakdown.totalWeightKg.toStringAsFixed(2)} كجم',
               ),
-              _PriceRow(
-                label: 'عدد الطرود',
-                value: '${breakdown.parcelCount}',
-              ),
+              _PriceRow(label: 'عدد الطرود', value: '${breakdown.parcelCount}'),
               _PriceRow(
                 label: 'سعر الشحن (المسار + الوزن)',
-                value: '${formatRial(breakdown.shippingChargeRial)} ريال',
+                value: breakdown.shippingChargeRial == null
+                    ? 'لم يحسب بعد'
+                    : '${formatRial(breakdown.shippingChargeRial!)} ريال',
               ),
               // The backend exposes one system total (plus the
               // home-delivery fee when one was charged) — no invented
@@ -85,7 +96,9 @@ class SystemPriceScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${formatRial(breakdown.totalRial)} ريال',
+                    breakdown.totalRial == null
+                        ? 'لم يحسب بعد'
+                        : '${formatRial(breakdown.totalRial!)} ريال',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
@@ -106,7 +119,10 @@ class SystemPriceScreen extends StatelessWidget {
             border: Border.all(color: AppColors.secondary),
           ),
           child: Text(
-            'سيظهر هذا السعر للعميل على التطبيق',
+            breakdown.isPriceCalculated
+                ? 'سيظهر هذا السعر للعميل على التطبيق'
+                : 'سيُحسب السعر من الوزن الفعلي بعد تأكيد الاستلام '
+                      'برمز المرسل، ثم يظهر للعميل على التطبيق',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleSmall?.copyWith(
               color: AppColors.secondaryTextOnLight,

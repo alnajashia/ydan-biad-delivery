@@ -595,4 +595,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get okButton => 'OK';
+
+  @override
+  String get notWeighedYet => 'Not weighed yet';
+
+  @override
+  String get priceNotCalculatedYet => 'Not calculated yet';
+
+  @override
+  String get notArrivedSenderBranchYet =>
+      'Not yet arrived at the sending branch';
 }

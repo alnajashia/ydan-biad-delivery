@@ -229,5 +229,8 @@
   "passwordSameAsCurrent": "The new password must differ from the current one",
   "changePasswordButton": "Save new password",
   "passwordChangedSuccess": "Your password was changed successfully.",
-  "okButton": "OK"
+  "okButton": "OK",
+  "notWeighedYet": "Not weighed yet",
+  "priceNotCalculatedYet": "Not calculated yet",
+  "notArrivedSenderBranchYet": "Not yet arrived at the sending branch"
 }

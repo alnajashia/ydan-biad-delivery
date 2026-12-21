@@ -76,12 +76,20 @@ class ShipmentReceivedScreen extends StatelessWidget {
             children: [
               _Row(
                 label: 'الوزن الإجمالي',
-                value: '${totalWeightKg.toStringAsFixed(2)} كجم',
+                value:
+                    '${(task.totalWeightKg ?? totalWeightKg).toStringAsFixed(2)} كجم',
               ),
               const SizedBox(height: AppSpacing.sm),
               _Row(
                 label: 'السعر النهائي',
-                value: '${formatRial(task.totalFeeRial)} ريال',
+                value: task.totalFeeRial == null
+                    ? 'لم يحسب بعد'
+                    : '${formatRial(task.totalFeeRial!)} ريال',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _Row(
+                label: 'فرع الإرسال',
+                value: task.senderBranchName ?? 'لم تصل إلى فرع الإرسال بعد',
               ),
             ],
           ),
