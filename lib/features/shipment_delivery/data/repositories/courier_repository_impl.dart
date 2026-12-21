@@ -15,9 +15,7 @@ class CourierRepositoryImpl implements CourierRepository {
     CourierTaskKind? kind,
     ShipmentStatus? status,
     int page = 1,
-  }) => _guard(
-    () => _remote.tasks(kind: kind, status: status, page: page),
-  );
+  }) => _guard(() => _remote.tasks(kind: kind, status: status, page: page));
 
   @override
   Future<Result<DeliveryTask>> task(int id) => _guard(() => _remote.task(id));
@@ -25,8 +23,11 @@ class CourierRepositoryImpl implements CourierRepository {
   @override
   Future<Result<PickupVerificationResult>> verifyPickup(
     int id,
-    String code,
-  ) => _guard(() => _remote.verifyPickup(id, code));
+    String code, {
+    double? actualWeightKg,
+  }) => _guard(
+    () => _remote.verifyPickup(id, code, actualWeightKg: actualWeightKg),
+  );
 
   @override
   Future<Result<DeliveryTask>> startDelivery(int id) =>

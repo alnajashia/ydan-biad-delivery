@@ -32,9 +32,7 @@ class CourierRemoteDataSource {
     final items = rawItems is List
         ? rawItems
               .whereType<Map>()
-              .map(
-                (e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)),
-              )
+              .map((e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)))
               .toList()
         : const <DeliveryTask>[];
     final rawCounts = map['counts'];
@@ -67,17 +65,27 @@ class CourierRemoteDataSource {
   }
 
   /// POST /courier/tasks/{id}/verify-pickup — verifies the sender's
-  /// pickup code; the response carries the branch handover code.
-  Future<PickupVerificationResult> verifyPickup(int id, String code) async {
+  /// pickup code and sends the total actual weight the courier
+  /// weighed (`actual_weight`, kg) so the backend records it and
+  /// calculates the price from it; the response carries the updated
+  /// shipment (real weight/price, sender branch still null until
+  /// branch receipt) plus the branch handover code.
+  Future<PickupVerificationResult> verifyPickup(
+    int id,
+    String code, {
+    double? actualWeightKg,
+  }) async {
     final response = await _client.post(
       ApiEndpoints.courierVerifyPickup(id),
-      data: {'code': code},
+      data: {
+        'code': code,
+        'actual_weight': ?actualWeightKg,
+      },
     );
     final map = _asMap(response);
     return PickupVerificationResult(
       task: DeliveryTask.fromJson(_shipmentJson(map)),
-      branchConfirmationCode:
-          map['branch_confirmation_code']?.toString() ?? '',
+      branchConfirmationCode: map['branch_confirmation_code']?.toString() ?? '',
     );
   }
 

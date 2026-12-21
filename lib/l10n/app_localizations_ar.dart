@@ -589,4 +589,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get okButton => 'حسناً';
+
+  @override
+  String get notWeighedYet => 'لم يوزن بعد';
+
+  @override
+  String get priceNotCalculatedYet => 'لم يحسب بعد';
+
+  @override
+  String get notArrivedSenderBranchYet => 'لم تصل إلى فرع الإرسال بعد';
 }

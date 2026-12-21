@@ -51,8 +51,7 @@ class DeliveryTaskDetailsScreen extends StatefulWidget {
       _DeliveryTaskDetailsScreenState();
 }
 
-class _DeliveryTaskDetailsScreenState
-    extends State<DeliveryTaskDetailsScreen> {
+class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
   late final CourierRepository _repository =
       widget.repository ?? sl<CourierRepository>();
   late final CourierTaskStore? _store =
@@ -167,7 +166,14 @@ class _DeliveryTaskDetailsScreenState
           task: task,
           isPickup: true,
           onSubmit: (code) async {
-            final result = await _repository.verifyPickup(task.id, code);
+            // Send the total weight the courier actually weighed;
+            // the backend records it and calculates the price from
+            // it. It does NOT assign a sender branch.
+            final result = await _repository.verifyPickup(
+              task.id,
+              code,
+              actualWeightKg: totalWeight,
+            );
             final failure = result.failureOrNull;
             if (failure != null) return failure.message;
             // Phase 8: the branch code IS the pickup code the sender
@@ -177,7 +183,9 @@ class _DeliveryTaskDetailsScreenState
             return null;
           },
           successBuilder: (_) => ShipmentReceivedScreen(
-            task: task,
+            // The server's updated shipment (real weight/price,
+            // sender branch still pending), not the stale task.
+            task: updatedTask ?? task,
             totalWeightKg: totalWeight,
             branchConfirmationCode: branchCode ?? '',
           ),
@@ -342,8 +350,7 @@ class _DeliveryTaskDetailsScreenState
                       borderRadius: AppRadius.borderLg,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) =>
-                              ParcelDetailsScreen(parcel: parcel),
+                          builder: (_) => ParcelDetailsScreen(parcel: parcel),
                         ),
                       ),
                       child: DeliveryCard(
@@ -362,9 +369,7 @@ class _DeliveryTaskDetailsScreenState
                                   Text(
                                     parcel.typeLabel,
                                     style: context.textTheme.titleSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   if (parcel.description.isNotEmpty)
                                     Text(
@@ -377,11 +382,7 @@ class _DeliveryTaskDetailsScreenState
                                 ],
                               ),
                             ),
-                            Text(
-                              l10n.kgValue(
-                                parcel.weightKg.toStringAsFixed(2),
-                              ),
-                            ),
+                            Text(parcel.weightLabelFor(l10n)),
                             const SizedBox(width: AppSpacing.xs),
                             const Icon(
                               Icons.arrow_forward_ios,
@@ -413,8 +414,7 @@ class _DeliveryTaskDetailsScreenState
                     icon: Icons.play_arrow_rounded,
                     onPressed: _startPickupFlow,
                   )
-                else if (task.status ==
-                        ShipmentStatus.atDestinationBranch ||
+                else if (task.status == ShipmentStatus.atDestinationBranch ||
                     task.status == ShipmentStatus.outForDelivery) ...[
                   AppButton(
                     label: task.status == ShipmentStatus.outForDelivery
@@ -474,22 +474,16 @@ class _SummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          if (task.routeLabel.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '${l10n.routeLabel}: ${task.routeLabel}',
-              style: theme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${l10n.routeLabel}: ${task.routeLabelFor(l10n)}',
+            style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
           if (task.parcels.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               task.parcelsSummaryLabel(l10n),
-              style: theme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
           ],
           const Divider(height: AppSpacing.lg),
@@ -507,12 +501,16 @@ class _SummaryCard extends StatelessWidget {
             value: l10n.parcelsCount(task.parcelCount),
           ),
           _InfoRow(
+            label: l10n.senderBranchLabel,
+            value: task.senderBranchLabelFor(l10n),
+          ),
+          _InfoRow(
             label: l10n.totalWeight,
-            value: l10n.kgValue(task.totalWeightKg.toStringAsFixed(2)),
+            value: task.totalWeightLabelFor(l10n),
           ),
           _InfoRow(
             label: l10n.totalLabel,
-            value: l10n.rialValue(formatRial(task.totalPriceRial)),
+            value: task.totalPriceLabelFor(l10n),
           ),
         ],
       ),
@@ -544,10 +542,7 @@ class _PartyCard extends StatelessWidget {
           _InfoRow(label: l10n.nameLabel, value: name),
           _InfoRow(label: l10n.phoneLabel, value: task.recipientPhone),
           if (!task.isPickup && task.recipientAltPhone != null)
-            _InfoRow(
-              label: l10n.phoneLabel,
-              value: task.recipientAltPhone!,
-            ),
+            _InfoRow(label: l10n.phoneLabel, value: task.recipientAltPhone!),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
@@ -561,8 +556,7 @@ class _PartyCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () =>
-                      openWhatsApp(context, task.recipientPhone),
+                  onPressed: () => openWhatsApp(context, task.recipientPhone),
                   icon: const Icon(Icons.chat_outlined, size: 20),
                   label: Text(l10n.whatsappButton),
                 ),
@@ -601,9 +595,7 @@ class _AddressCard extends StatelessWidget {
           if (task.addressDetails.isNotEmpty)
             Text(
               task.addressDetails,
-              style: theme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
@@ -613,8 +605,8 @@ class _AddressCard extends StatelessWidget {
                 context,
                 latitude: task.latitude,
                 longitude: task.longitude,
-                addressQuery:
-                    '${task.addressCity} ${task.addressDetails}'.trim(),
+                addressQuery: '${task.addressCity} ${task.addressDetails}'
+                    .trim(),
               ),
               icon: const Icon(Icons.map_outlined, size: 20),
               label: Text(l10n.showOnMapButton),

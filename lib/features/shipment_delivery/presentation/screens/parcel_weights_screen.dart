@@ -8,7 +8,10 @@ import '../../domain/entities/delivery_task.dart';
 import '../widgets/delivery_chrome.dart';
 
 /// «اوزان الطرود» — weigh every parcel and type its real weight.
-/// Returns the total weight (kg) when «تم ادخال الاوزان» is pressed.
+/// Parcels that have not been weighed yet start EMPTY («لم يوزن
+/// بعد») — no fabricated 0/1 kg is prefilled. Returns the total
+/// actual weight (kg), which the pickup flow sends to the backend
+/// as `actual_weight` with verify-pickup.
 class ParcelWeightsScreen extends StatefulWidget {
   const ParcelWeightsScreen({super.key, required this.task});
 
@@ -21,11 +24,27 @@ class ParcelWeightsScreen extends StatefulWidget {
 class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
   late final List<TextEditingController> _controllers = [
     for (final p in widget.task.parcels)
-      TextEditingController(text: _trim(p.initialWeightKg)),
+      TextEditingController(
+        text: p.initialWeightKg == null ? '' : _trim(p.initialWeightKg!),
+      ),
   ];
+
+  bool _submitted = false;
 
   static String _trim(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(1) : v.toString();
+
+  /// Parses a typed weight, accepting Arabic-Indic digits and a
+  /// comma decimal separator as well as plain ASCII.
+  static double? _parse(String raw) {
+    var text = raw.trim().replaceAll(',', '.').replaceAll('٫', '.');
+    text = text.replaceAllMapped(
+      RegExp(r'[٠-٩]'),
+      (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m.group(0)!)}',
+    );
+    if (text.isEmpty) return null;
+    return double.tryParse(text);
+  }
 
   @override
   void dispose() {
@@ -35,13 +54,35 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
     super.dispose();
   }
 
-  double get _total => _controllers.fold(
-        0,
-        (sum, c) => sum + (double.tryParse(c.text.trim()) ?? 0),
-      );
+  double get _total =>
+      _controllers.fold(0, (sum, c) => sum + (_parse(c.text) ?? 0));
 
   bool get _allFilled =>
-      _controllers.every((c) => (double.tryParse(c.text.trim()) ?? 0) > 0);
+      _controllers.isNotEmpty &&
+      _controllers.every((c) => (_parse(c.text) ?? 0) > 0);
+
+  /// Backend accepts a total actual weight of 0.01–50000 kg.
+  bool get _totalInRange => _total >= 0.01 && _total <= 50000;
+
+  bool get _canSubmit => _allFilled && _totalInRange && !_submitted;
+
+  String? get _error {
+    if (_controllers.any(
+      (c) => c.text.trim().isNotEmpty && (_parse(c.text) ?? 0) <= 0,
+    )) {
+      return 'أدخل وزنًا صحيحًا أكبر من صفر لكل طرد، مثال: 2.5';
+    }
+    if (_allFilled && !_totalInRange) {
+      return 'الوزن الإجمالي كبير جدًا، راجع الأوزان المدخلة ثم حاول مرة أخرى';
+    }
+    return null;
+  }
+
+  void _submit() {
+    if (!_canSubmit) return;
+    _submitted = true;
+    Navigator.of(context).pop(_total);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,10 +106,11 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
           ),
         ],
       ),
+      // Grey/disabled until every parcel has a real weight.
       bottom: AppButton(
         label: 'تم ادخال الاوزان',
         height: 52,
-        onPressed: _allFilled ? () => Navigator.of(context).pop(_total) : null,
+        onPressed: _canSubmit ? _submit : null,
       ),
       children: [
         for (var i = 0; i < widget.task.parcels.length; i++) ...[
@@ -86,7 +128,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                         ),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                            RegExp(r'[0-9.]'),
+                            RegExp(r'[0-9٠-٩.,٫]'),
                           ),
                         ],
                         textAlign: TextAlign.center,
@@ -95,6 +137,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                         ),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
+                          hintText: 'لم يوزن بعد',
                           suffixText: 'كجم',
                           border: OutlineInputBorder(
                             borderRadius: AppRadius.borderMd,
@@ -161,11 +204,23 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
               const SizedBox(height: AppSpacing.sm),
               _SummaryRow(
                 label: 'الوزن الاجمالي',
-                value: '${_total.toStringAsFixed(2)} كجم',
+                value: _allFilled
+                    ? '${_total.toStringAsFixed(2)} كجم'
+                    : 'لم يوزن بعد',
               ),
             ],
           ),
         ),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            _error!,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ],
     );
   }

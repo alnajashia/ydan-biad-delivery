@@ -74,13 +74,10 @@ class TaskCard extends StatelessWidget {
                   : task.recipientName,
               style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-            if (task.routeLabel.isNotEmpty)
-              Text(
-                task.routeLabel,
-                style: theme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
+            Text(
+              task.routeLabelFor(l10n),
+              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            ),
             const Divider(height: AppSpacing.lg),
             Row(
               children: [
@@ -98,10 +95,10 @@ class TaskCard extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text(l10n.kgValue(task.totalWeightKg.toStringAsFixed(2))),
+                Text(task.totalWeightLabelFor(l10n)),
                 const Spacer(),
                 Text(
-                  l10n.rialValue(formatRial(task.totalPriceRial)),
+                  task.totalPriceLabelFor(l10n),
                   style: theme.titleSmall?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w800,

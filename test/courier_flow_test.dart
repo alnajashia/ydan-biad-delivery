@@ -46,16 +46,24 @@ void main() {
     await tester.tap(find.text('تم التحقق'));
     await tester.pumpAndSettle();
 
-    // Weights (prefilled from the declared weights).
+    // Weights: fields start empty («لم يوزن بعد») — the courier
+    // weighs each parcel and types the real weights.
     expect(find.text('اوزان الطرود'), findsOneWidget);
+    final weightFields = find.byType(TextField);
+    await tester.enterText(weightFields.at(0), '2.5');
+    await tester.enterText(weightFields.at(1), '1.8');
+    await tester.enterText(weightFields.at(2), '2.5');
+    await tester.pump();
     await tester.tap(find.text('تم ادخال الاوزان'));
     await tester.pumpAndSettle();
 
-    // System price: shipping charge + total both 4,500 (no
-    // delivery fee on this task).
+    // System price BEFORE the sender code: not calculated yet and
+    // no sender branch — no fabricated 4,500 / 0 total.
     expect(find.text('سعر النظام'), findsOneWidget);
     expect(find.text('سعر الشحن (المسار + الوزن)'), findsOneWidget);
-    expect(find.text('4,500 ريال'), findsNWidgets(2));
+    expect(find.text('لم يحسب بعد'), findsNWidgets(2));
+    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('4,500 ريال'), findsNothing);
     await tester.tap(find.text('تأكيد'));
     await _pumpFrames(tester);
 
@@ -76,7 +84,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.verifyPickupId, 12525);
     expect(repo.verifyPickupCode, '1234');
+    // The total actual weight WAS sent with verify-pickup.
+    expect(repo.verifyPickupActualWeightKg, closeTo(6.8, 0.001));
     expect(find.text('تم استلام الشحنة بنجاح'), findsOneWidget);
+    // Success shows the backend-calculated price, and the sender
+    // branch is still pending (weighing never assigns it).
+    expect(find.text('4,500 ريال'), findsOneWidget);
+    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
     expect(find.text('1234'), findsOneWidget);
     expect(find.text('998877'), findsNothing);
   });
@@ -149,9 +165,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('تفاصيل الطرد'), findsOneWidget);
     expect(find.text('إلكترونيات'), findsWidgets);
-    // The weight shows both in the details screen and in the
-    // underlying task list row.
-    expect(find.text('2.50 كجم'), findsWidgets);
+    // Unweighed parcel: «لم يوزن بعد», never 0.00 كجم.
+    expect(find.text('لم يوزن بعد'), findsWidgets);
+    expect(find.text('0.00 كجم'), findsNothing);
   });
 
   testWidgets('out-for-delivery task shows «في طريقها إلى المستلم»', (
