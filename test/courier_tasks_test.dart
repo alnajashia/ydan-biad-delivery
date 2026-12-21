@@ -37,7 +37,7 @@ void main() {
     expect(find.text('2'), findsNWidgets(2));
     expect(find.text('0'), findsNWidgets(2));
     // Latest assigned task first (backend sorts newest-first).
-    expect(find.text('#12525'), findsOneWidget);
+    expect(find.text('YB-12525'), findsOneWidget);
     expect(find.text('عبدالله جعفر'), findsOneWidget);
     expect(find.text('المفضلة'), findsOneWidget);
   });
@@ -115,8 +115,8 @@ void main() {
       expect(find.text('غير منجزة (2)'), findsOneWidget);
       expect(find.text('قيد الإنجاز (0)'), findsOneWidget);
       expect(find.text('منجزة (0)'), findsOneWidget);
-      expect(find.text('#12525'), findsOneWidget);
-      expect(find.text('#12526'), findsOneWidget);
+      expect(find.text('YB-12525'), findsOneWidget);
+      expect(find.text('YB-12526'), findsOneWidget);
 
       await tester.ensureVisible(find.text('منجزة (0)'));
       await tester.pumpAndSettle();
@@ -128,8 +128,8 @@ void main() {
       await _pumpFrames(tester);
       await tester.tap(find.text('الكل (2)'));
       await tester.pumpAndSettle();
-      expect(find.text('#12525'), findsOneWidget);
-      expect(find.text('#12526'), findsOneWidget);
+      expect(find.text('YB-12525'), findsOneWidget);
+      expect(find.text('YB-12526'), findsOneWidget);
     },
   );
 
@@ -152,8 +152,8 @@ void main() {
       wrapScreen(FavoritesScreen(repository: repo, store: store)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('#12525'), findsOneWidget);
-    expect(find.text('#12526'), findsNothing);
+    expect(find.text('YB-12525'), findsOneWidget);
+    expect(find.text('YB-12526'), findsNothing);
   });
 
   testWidgets('assigned tasks failure shows the error with retry', (

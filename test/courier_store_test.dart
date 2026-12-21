@@ -88,13 +88,13 @@ void main() {
       expect(b.shippingChargeRial! + b.deliveryFeeRial, b.totalRial);
     });
 
-    test('delivery task: total = shipping charge + delivery fee', () {
+    test('delivery task: grand total = shipment + delivery price', () {
+      // Backend: delivery_fee never changes total_price.
       final b = calculatePriceBreakdown(deliveryTask(), 1.2);
-      expect(b.deliveryFeeRial, 500);
-      expect(b.hasDeliveryFee, isTrue);
-      expect(b.shippingChargeRial, 1500);
-      expect(b.totalRial, 2000);
-      expect(b.shippingChargeRial! + b.deliveryFeeRial, b.totalRial);
+      expect(b.deliveryPriceRial, 500);
+      expect(b.hasDeliveryPrice, isTrue);
+      expect(b.shipmentPriceRial, 2000);
+      expect(b.totalRial, 2500);
     });
 
     test('entered weight never changes the backend system total', () {

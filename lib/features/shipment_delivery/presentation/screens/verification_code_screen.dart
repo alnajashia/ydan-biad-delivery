@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/courier_shell_scope.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../widgets/delivery_chrome.dart';
 
@@ -74,7 +75,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
     return DeliveryScaffold(
       title: widget.isPickup ? l10n.pickupCodeTitle : l10n.deliveryCodeTitle,
       header: Text(
-        '#${widget.task.id}',
+        widget.task.displayShipmentNumber,
         textAlign: TextAlign.center,
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w800,
@@ -143,69 +144,77 @@ class ShipmentDeliveredScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    return DeliveryScaffold(
-      title: l10n.deliveredTitle,
-      showBack: false,
-      header: Text(
-        '#${task.id}',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      bottom: AppButton(
-        label: l10n.finishButton,
-        height: 52,
-        onPressed: () => Navigator.of(context).pop(true),
-      ),
-      children: [
-        const Center(
-          child: AppLottie(
-            asset: AppLottieAssets.successConfirmation,
-            size: 180,
-            repeat: false,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          l10n.deliveredSuccess,
+    return PopScope(
+      // Last step of the delivery flow: system back must not
+      // return inside the flow — finish goes home.
+      canPop: false,
+      child: DeliveryScaffold(
+        title: l10n.deliveredTitle,
+        showBack: false,
+        header: Text(
+          task.displayShipmentNumber,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          l10n.deliveredParcelsToRecipient(task.parcelCount),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          l10n.orderStatus,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: AppColors.secondaryLight,
-            borderRadius: AppRadius.borderLg,
-            border: Border.all(color: AppColors.secondary),
-          ),
-          child: Text(
-            l10n.statusDelivered,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: AppColors.secondaryTextOnLight,
-              fontWeight: FontWeight.w700,
+        bottom: AppButton(
+          label: l10n.finishButton,
+          height: 52,
+          onPressed: () {
+            CourierShellScope.goHome();
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          },
+        ),
+        children: [
+          const Center(
+            child: AppLottie(
+              asset: AppLottieAssets.successConfirmation,
+              size: 180,
+              repeat: false,
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            l10n.deliveredSuccess,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.deliveredParcelsToRecipient(task.parcelCount),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            l10n.orderStatus,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: AppColors.secondaryLight,
+              borderRadius: AppRadius.borderLg,
+              border: Border.all(color: AppColors.secondary),
+            ),
+            child: Text(
+              l10n.statusDelivered,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: AppColors.secondaryTextOnLight,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

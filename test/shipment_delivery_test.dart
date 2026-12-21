@@ -102,7 +102,8 @@ void main() {
     await tester.pumpWidget(
       wrapScreen(SystemPriceScreen(task: pickupTask(), totalWeightKg: 6.8)),
     );
-    expect(find.text('سعر الشحن (المسار + الوزن)'), findsOneWidget);
+    expect(find.text('سعر الشحنة'), findsOneWidget);
+    expect(find.text('سعر التوصيل'), findsOneWidget);
     expect(find.text('لم يحسب بعد'), findsNWidgets(2));
     expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
     expect(find.text('4,500 ريال'), findsNothing);
@@ -124,14 +125,17 @@ void main() {
     expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
   });
 
-  testWidgets('price screen splits delivery fee out of the total', (
+  testWidgets('price screen: shipment + delivery = grand total', (
     tester,
   ) async {
+    // Backend: delivery_fee never changes total_price.
     await tester.pumpWidget(
       wrapScreen(SystemPriceScreen(task: deliveryTask(), totalWeightKg: 1.2)),
     );
-    expect(find.text('1,500 ريال'), findsOneWidget);
-    expect(find.text('500 ريال'), findsOneWidget);
+    expect(find.text('سعر الشحنة'), findsOneWidget);
+    expect(find.text('سعر التوصيل'), findsOneWidget);
     expect(find.text('2,000 ريال'), findsOneWidget);
+    expect(find.text('500 ريال'), findsOneWidget);
+    expect(find.text('2,500 ريال'), findsOneWidget);
   });
 }

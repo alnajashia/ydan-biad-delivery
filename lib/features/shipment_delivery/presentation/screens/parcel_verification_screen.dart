@@ -36,7 +36,7 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
       header: Column(
         children: [
           Text(
-            '#${widget.task.id}',
+            widget.task.displayShipmentNumber,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
             ),
@@ -73,12 +73,14 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
             : null,
       ),
       children: [
-        for (final parcel in widget.task.parcels) ...[
+        for (var i = 0; i < widget.task.parcels.length; i++) ...[
           _ParcelVerifyCard(
-            parcel: parcel,
-            verified: _verified.contains(parcel.id),
+            index: i + 1,
+            parcel: widget.task.parcels[i],
+            verified: _verified.contains(widget.task.parcels[i].id),
             onToggle: () => setState(() {
-              if (!_verified.add(parcel.id)) _verified.remove(parcel.id);
+              final id = widget.task.parcels[i].id;
+              if (!_verified.add(id)) _verified.remove(id);
             }),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -90,11 +92,13 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
 
 class _ParcelVerifyCard extends StatelessWidget {
   const _ParcelVerifyCard({
+    required this.index,
     required this.parcel,
     required this.verified,
     required this.onToggle,
   });
 
+  final int index;
   final DeliveryParcel parcel;
   final bool verified;
   final VoidCallback onToggle;
@@ -157,11 +161,7 @@ class _ParcelVerifyCard extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          child: ParcelIndexChip(index: parcel.id),
-        ),
+        Positioned(top: 0, left: 0, child: ParcelIndexChip(index: index)),
       ],
     );
   }

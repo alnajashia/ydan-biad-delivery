@@ -120,6 +120,7 @@ class DeliveryTask {
     required this.addressDetails,
     required this.totalPriceRial,
     required this.totalWeightKg,
+    this.shipmentPriceRial,
     required this.parcels,
     this.recipientAltPhone,
     this.pickupPerson,
@@ -167,6 +168,11 @@ class DeliveryTask {
   /// calculates it («لم يحسب بعد») — never a fabricated 0.
   final int? totalPriceRial;
 
+  /// Explicit shipment-price component (﷼) when the backend sends
+  /// one (`shipment_price`); otherwise [totalPriceRial] itself is
+  /// the shipment price.
+  final int? shipmentPriceRial;
+
   /// Home-delivery fee (﷼) when one was charged, from `delivery_fee`.
   final int? deliveryFeeRial;
 
@@ -185,7 +191,20 @@ class DeliveryTask {
   int get parcelCount =>
       parcels.isNotEmpty ? parcels.length : (parcelsCount ?? 0);
 
-  bool get hasCoordinates => latitude != null && longitude != null;
+  bool get hasCoordinates =>
+      latitude != null &&
+      longitude != null &&
+      latitude != 0 &&
+      longitude != 0 &&
+      latitude!.abs() <= 90 &&
+      longitude!.abs() <= 180;
+
+  /// The shipment number shown to the courier: the tracking number,
+  /// never the database id. Plain Arabic when the backend has not
+  /// issued one yet.
+  String get displayShipmentNumber => trackingNumber.trim().isNotEmpty
+      ? trackingNumber.trim()
+      : 'رقم الشحنة غير متوفر بعد';
 
   /// Round-trip for the on-device task cache — the same keys
   /// [DeliveryTask.fromJson] reads, so a cached task parses back
@@ -220,6 +239,7 @@ class DeliveryTask {
         ? null
         : {'name': receiverBranchName},
     'total_price': totalPriceRial,
+    'shipment_price': shipmentPriceRial,
     'delivery_fee': deliveryFeeRial,
     'total_weight': totalWeightKg,
     'parcels': [for (final p in parcels) p.toJson()],
@@ -322,8 +342,8 @@ class DeliveryTask {
       // branch, and it must never stand in for the pickup address.
       city = json['pickup_area_name']?.toString() ?? '';
       details = json['pickup_address']?.toString() ?? '';
-      lat = (json['pickup_latitude'] as num?)?.toDouble();
-      lng = (json['pickup_longitude'] as num?)?.toDouble();
+      lat = _asDouble(json['pickup_latitude']);
+      lng = _asDouble(json['pickup_longitude']);
     } else {
       final address = json['delivery_address'];
       if (address is Map) {
@@ -331,8 +351,8 @@ class DeliveryTask {
         final district = address['district']?.toString() ?? '';
         city = [cityName, district].where((s) => s.isNotEmpty).join(' - ');
         details = address['address_details']?.toString() ?? '';
-        lat = (address['latitude'] as num?)?.toDouble();
-        lng = (address['longitude'] as num?)?.toDouble();
+        lat = _asDouble(address['latitude']);
+        lng = _asDouble(address['longitude']);
       }
       if (city.isEmpty) city = branchName('receiver_branch') ?? '';
     }
@@ -363,12 +383,11 @@ class DeliveryTask {
       timeSlot: scheduleMap?['time_slot']?.toString(),
       senderBranchName: branchName('sender_branch'),
       receiverBranchName: branchName('receiver_branch'),
-      totalPriceRial: json['total_price'] == null
-          ? null
-          : ((json['total_price'] as num).toDouble()).round(),
-      deliveryFeeRial: json['delivery_fee'] == null
-          ? null
-          : ((json['delivery_fee'] as num).toDouble()).round(),
+      totalPriceRial: _asRial(json['total_price']),
+      shipmentPriceRial: _asRial(
+        json['shipment_price'] ?? json['shipping_price'],
+      ),
+      deliveryFeeRial: _asRial(json['delivery_price'] ?? json['delivery_fee']),
       totalWeightKg: _positiveOrNull(json['total_weight']),
       parcels: parcels,
       parcelsCount: (json['parcels_count'] as num?)?.toInt(),
@@ -416,7 +435,7 @@ class CourierTaskPage {
 /// zero or negative values — including stale cached fabrications —
 /// mean «لم يوزن بعد».
 double? _positiveOrNull(Object? value) {
-  final number = (value as num?)?.toDouble();
+  final number = _asDouble(value);
   if (number == null || number <= 0) return null;
   return number;
 }
@@ -430,3 +449,13 @@ String _groupThousands(int value) {
   }
   return buffer.toString();
 }
+
+/// Numbers may arrive as JSON numbers or numeric strings depending
+/// on the backend cast — accept both, keep null as null.
+double? _asDouble(Object? value) => switch (value) {
+  num n => n.toDouble(),
+  String s => double.tryParse(s.trim()),
+  _ => null,
+};
+
+int? _asRial(Object? value) => _asDouble(value)?.round();
