@@ -1,6 +1,7 @@
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/utils/result.dart';
 import '../entities/delivery_task.dart';
+import '../entities/shipment_price_breakdown.dart';
 
 /// The courier task contract the presentation layer depends on.
 abstract interface class CourierRepository {
@@ -13,6 +14,16 @@ abstract interface class CourierRepository {
 
   /// Full detail of one of my tasks (404 surfaces as a failure).
   Future<Result<DeliveryTask>> task(int id);
+
+  /// System price for the weight the courier just weighed, shown
+  /// to the sender BEFORE the pickup code. The backend prices the
+  /// actual weight without recording it yet; verify-pickup then
+  /// stores exactly this total. Never a fabricated 0 — a failure
+  /// surfaces as a plain-Arabic pending message on the screen.
+  Future<Result<ShipmentPriceBreakdown>> pricePreview(
+    DeliveryTask task,
+    double actualWeightKg,
+  );
 
   /// Verify the sender's pickup code for a pickup task, sending
   /// the courier-weighed total [actualWeightKg] so the backend

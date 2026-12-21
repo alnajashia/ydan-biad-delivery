@@ -276,13 +276,19 @@ class DeliveryTask {
   /// without a weight is never shown.
   String totalPriceLabelFor(AppLocalizations l10n) {
     final price = totalPriceRial;
-    if (price == null || totalWeightKg == null) {
+    if (price == null || price <= 0 || totalWeightKg == null) {
       return l10n.priceNotCalculatedYet;
     }
     return l10n.rialValue(_groupThousands(price));
   }
 
-  int? get totalFeeRial => totalPriceRial;
+  /// Final price — null («لم يحسب بعد») while unweighed or when
+  /// no positive total was sent; a weighed shipment never shows 0.
+  int? get totalFeeRial {
+    final price = totalPriceRial;
+    if (price == null || price <= 0 || totalWeightKg == null) return null;
+    return price;
+  }
 
   String parcelsSummaryLabel(AppLocalizations l10n) =>
       parcels.map((p) => p.typeLabelFor(l10n)).toSet().join(' - ');
@@ -383,11 +389,13 @@ class DeliveryTask {
       timeSlot: scheduleMap?['time_slot']?.toString(),
       senderBranchName: branchName('sender_branch'),
       receiverBranchName: branchName('receiver_branch'),
-      totalPriceRial: _asRial(json['total_price']),
-      shipmentPriceRial: _asRial(
+      totalPriceRial: _positiveRial(json['total_price']),
+      shipmentPriceRial: _positiveRial(
         json['shipment_price'] ?? json['shipping_price'],
       ),
-      deliveryFeeRial: _asRial(json['delivery_price'] ?? json['delivery_fee']),
+      deliveryFeeRial: _nonNegativeRial(
+        json['delivery_price'] ?? json['delivery_fee'],
+      ),
       totalWeightKg: _positiveOrNull(json['total_weight']),
       parcels: parcels,
       parcelsCount: (json['parcels_count'] as num?)?.toInt(),
@@ -459,3 +467,15 @@ double? _asDouble(Object? value) => switch (value) {
 };
 
 int? _asRial(Object? value) => _asDouble(value)?.round();
+
+/// A real shipment price is always > 0 once weighed; null, zero
+/// or negative means «لم يحسب بعد», never a 0 price.
+int? _positiveRial(Object? value) {
+  final rial = _asRial(value);
+  return rial == null || rial <= 0 ? null : rial;
+}
+
+int? _nonNegativeRial(Object? value) {
+  final rial = _asRial(value);
+  return rial == null || rial < 0 ? null : rial;
+}
