@@ -52,11 +52,7 @@ Future<void> _openOrCopyOnce(
 /// courier to press call).
 Future<void> callPhone(BuildContext context, String phone) async {
   final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-  await _openOrCopy(
-    context,
-    Uri(scheme: 'tel', path: digits),
-    phone,
-  );
+  await _openOrCopy(context, Uri(scheme: 'tel', path: digits), phone);
   // When the dialer did not open, _openOrCopy already copied the
   // number and explained why; when it did open there is nothing
   // more to say.
@@ -75,21 +71,103 @@ Future<void> openWhatsApp(BuildContext context, String phone) async {
   );
 }
 
-/// Opens the address in Google Maps at the customer's coordinates.
-/// Falls back to a text search for the written address when the
-/// task carries no coordinates.
+/// The ordered deep links that open the customer's location,
+/// pinned at the real coordinates: `geo:` with coordinates AND a
+/// label first (the `q=lat,lng(label)` form is what makes Google
+/// Maps drop the pin on the customer instead of opening on the
+/// courier's own position), then the Google Maps web search and
+/// directions URLs with the same coordinates, then a text search
+/// for the written address when the task carries no usable
+/// coordinates. Empty when there is neither point nor address.
+List<Uri> googleMapsCandidates({
+  double? latitude,
+  double? longitude,
+  required String addressQuery,
+  String? label,
+}) {
+  final hasPoint =
+      latitude != null &&
+      longitude != null &&
+      latitude != 0 &&
+      longitude != 0 &&
+      latitude.abs() <= 90 &&
+      longitude.abs() <= 180;
+  final address = addressQuery.trim();
+  final pinLabel = (label?.trim().isNotEmpty ?? false)
+      ? label!.trim()
+      : (address.isNotEmpty ? address : 'موقع العميل');
+  return [
+    if (hasPoint) ...[
+      Uri.parse(
+        'geo:$latitude,$longitude'
+        '?q=$latitude,$longitude(${Uri.encodeComponent(pinLabel)})',
+      ),
+      Uri.parse(
+        'https://www.google.com/maps/search/?api=1'
+        '&query=${Uri.encodeComponent('$latitude,$longitude')}',
+      ),
+      Uri.parse(
+        'https://www.google.com/maps/dir/?api=1'
+        '&destination=${Uri.encodeComponent('$latitude,$longitude')}',
+      ),
+    ],
+    if (address.isNotEmpty)
+      Uri.parse(
+        'https://www.google.com/maps/search/?api=1'
+        '&query=${Uri.encodeComponent(address)}',
+      ),
+  ];
+}
+
+/// Opens the customer's location in Google Maps (or the device's
+/// maps app) pinned at the real coordinates, trying
+/// [googleMapsCandidates] in order and finally copying the best
+/// link with a plain explanation — the courier is never left on
+/// an empty map.
 Future<void> openOnGoogleMaps(
   BuildContext context, {
   double? latitude,
   double? longitude,
   required String addressQuery,
+  String? label,
 }) async {
-  final query = latitude != null && longitude != null
-      ? '$latitude,$longitude'
-      : addressQuery;
-  final uri = Uri.parse(
-    'https://www.google.com/maps/search/?api=1&query='
-    '${Uri.encodeComponent(query)}',
+  final candidates = googleMapsCandidates(
+    latitude: latitude,
+    longitude: longitude,
+    addressQuery: addressQuery,
+    label: label,
   );
-  await _openOrCopy(context, uri, uri.toString());
+
+  if (candidates.isEmpty) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'لا يوجد موقع محدد لهذا العميل بعد — اعتمد على العنوان '
+            'المكتوب أو اتصل بالعميل',
+          ),
+        ),
+      );
+    return;
+  }
+
+  for (final uri in candidates) {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!context.mounted) return;
+    if (opened) return;
+  }
+
+  // Nothing opened: copy the best link and say so plainly.
+  await Clipboard.setData(ClipboardData(text: candidates.last.toString()));
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(l10n.cannotOpenLink)));
 }

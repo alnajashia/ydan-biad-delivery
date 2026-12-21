@@ -92,7 +92,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
       header: Column(
         children: [
           Text(
-            '#${widget.task.id}',
+            widget.task.displayShipmentNumber,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
             ),
@@ -185,11 +185,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                   ],
                 ),
               ),
-              Positioned(
-                top: 0,
-                left: 0,
-                child: ParcelIndexChip(index: widget.task.parcels[i].id),
-              ),
+              Positioned(top: 0, left: 0, child: ParcelIndexChip(index: i + 1)),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -207,6 +203,15 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                 value: _allFilled
                     ? '${_total.toStringAsFixed(2)} كجم'
                     : 'لم يوزن بعد',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'سيُحسب سعر الشحنة من هذا الوزن الفعلي بعد تأكيد '
+                'الاستلام، وسيظهر لك سعر الشحنة وسعر التوصيل '
+                'والإجمالي كاملاً',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),

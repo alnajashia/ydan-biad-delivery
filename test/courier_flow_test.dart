@@ -60,7 +60,8 @@ void main() {
     // System price BEFORE the sender code: not calculated yet and
     // no sender branch — no fabricated 4,500 / 0 total.
     expect(find.text('سعر النظام'), findsOneWidget);
-    expect(find.text('سعر الشحن (المسار + الوزن)'), findsOneWidget);
+    expect(find.text('سعر الشحنة'), findsOneWidget);
+    expect(find.text('سعر التوصيل'), findsOneWidget);
     expect(find.text('لم يحسب بعد'), findsNWidgets(2));
     expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
     expect(find.text('4,500 ريال'), findsNothing);
@@ -89,8 +90,8 @@ void main() {
     expect(find.text('تم استلام الشحنة بنجاح'), findsOneWidget);
     // Success shows the backend-calculated price, and the sender
     // branch is still pending (weighing never assigns it).
-    expect(find.text('4,500 ريال'), findsOneWidget);
-    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('4,500 ريال'), findsWidgets);
+    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsWidgets);
     await tester.drag(find.byType(ListView).last, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('1234'), findsOneWidget);

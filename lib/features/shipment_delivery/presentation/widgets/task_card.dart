@@ -44,7 +44,7 @@ class TaskCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '#${task.id}',
+                    task.displayShipmentNumber,
                     style: theme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),

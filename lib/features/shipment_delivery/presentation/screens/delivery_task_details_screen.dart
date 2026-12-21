@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/courier_shell_scope.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
@@ -152,8 +153,11 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
 
     final priced = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            SystemPriceScreen(task: task, totalWeightKg: totalWeight),
+        builder: (_) => SystemPriceScreen(
+          task: task,
+          totalWeightKg: totalWeight,
+          repository: _repository,
+        ),
       ),
     );
     if (priced != true || !mounted) return;
@@ -180,6 +184,10 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
             // gave the courier — no BR- prefix, no new code.
             branchCode = result.valueOrNull?.branchConfirmationCode;
             updatedTask = result.valueOrNull?.task;
+            await _store?.markCompleted(task.id);
+            if (updatedTask != null) {
+              await _store?.cacheTasks([updatedTask!]);
+            }
             return null;
           },
           successBuilder: (_) => ShipmentReceivedScreen(
@@ -197,8 +205,16 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
       if (updatedTask != null) {
         await _store?.cacheTasks([updatedTask!]);
       }
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) _finishToHome();
     }
+  }
+
+  /// Last step done: leave the whole flow and land on the home
+  /// tab (refreshed), wherever the task was opened from — never
+  /// back inside the flow or on the tasks list.
+  void _finishToHome() {
+    CourierShellScope.goHome();
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   Future<void> _startDeliveryFlow() async {
@@ -239,6 +255,10 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
           onSubmit: (code) async {
             final result = await _repository.verifyDelivery(task.id, code);
             deliveredTask = result.valueOrNull;
+            if (deliveredTask != null) {
+              await _store?.markCompleted(task.id);
+              await _store?.cacheTasks([deliveredTask!]);
+            }
             return result.failureOrNull?.message;
           },
           successBuilder: (_) => ShipmentDeliveredScreen(task: task),
@@ -250,7 +270,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
       if (deliveredTask != null) {
         await _store?.cacheTasks([deliveredTask!]);
       }
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) _finishToHome();
     }
   }
 
@@ -449,7 +469,7 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${l10n.shipmentNumber} #${task.id}',
+                  '${l10n.shipmentNumber}: ${task.displayShipmentNumber}',
                   style: theme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -607,6 +627,9 @@ class _AddressCard extends StatelessWidget {
                 longitude: task.longitude,
                 addressQuery: '${task.addressCity} ${task.addressDetails}'
                     .trim(),
+                label: task.isPickup
+                    ? (task.pickupPerson ?? task.recipientName)
+                    : task.recipientName,
               ),
               icon: const Icon(Icons.map_outlined, size: 20),
               label: Text(l10n.showOnMapButton),
