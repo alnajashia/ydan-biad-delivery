@@ -2,6 +2,7 @@ import '../../../../core/constants/app_enums.dart';
 import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/delivery_task.dart';
+import '../../domain/entities/shipment_price_breakdown.dart';
 import '../../domain/repositories/courier_repository.dart';
 import '../datasources/courier_remote_data_source.dart';
 
@@ -19,6 +20,12 @@ class CourierRepositoryImpl implements CourierRepository {
 
   @override
   Future<Result<DeliveryTask>> task(int id) => _guard(() => _remote.task(id));
+
+  @override
+  Future<Result<ShipmentPriceBreakdown>> pricePreview(
+    DeliveryTask task,
+    double actualWeightKg,
+  ) => _guard(() => _remote.pricePreview(task, actualWeightKg));
 
   @override
   Future<Result<PickupVerificationResult>> verifyPickup(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ydan_biad_delivery/core/errors/failure.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/shipment_delivery.dart';
 
 import 'fixtures.dart';
@@ -137,5 +138,61 @@ void main() {
     expect(find.text('2,000 ريال'), findsOneWidget);
     expect(find.text('500 ريال'), findsOneWidget);
     expect(find.text('2,500 ريال'), findsOneWidget);
+  });
+
+  testWidgets('price screen after weighing shows the backend preview '
+      '(shipment + delivery = total), never 0', (tester) async {
+    final repo = FakeCourierRepository();
+    await tester.pumpWidget(
+      wrapScreen(
+        SystemPriceScreen(
+          task: pickupTask(),
+          totalWeightKg: 1.10,
+          repository: repo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.pricePreviewWeightKg, 1.10);
+    // Default 500/kg × 1.10 = 550 weight charge + 400 pickup fee
+    // = 950 shipment price and total; delivery not requested yet.
+    expect(find.text('550 ريال'), findsOneWidget);
+    expect(find.text('400 ريال'), findsOneWidget);
+    expect(find.text('950 ريال'), findsNWidgets(2));
+    expect(find.text('لم يُطلب توصيل للمنزل بعد'), findsOneWidget);
+    expect(find.text('لم يحسب بعد'), findsNothing);
+    expect(find.text('0 ريال'), findsNothing);
+  });
+
+  testWidgets('price screen says «لم يحسب بعد» with a retry when the '
+      'preview cannot be calculated, never 0', (tester) async {
+    final repo = FakeCourierRepository()
+      ..pricePreviewFailure = const ServerFailure('تعذر الحساب');
+    await tester.pumpWidget(
+      wrapScreen(
+        SystemPriceScreen(
+          task: pickupTask(),
+          totalWeightKg: 1.10,
+          repository: repo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('لم يحسب بعد'), findsNWidgets(2));
+    expect(find.text('إعادة حساب السعر'), findsOneWidget);
+    expect(find.textContaining('لم يحسب السعر بعد'), findsOneWidget);
+    expect(find.text('0 ريال'), findsNothing);
+  });
+
+  test('a zero total_price with a weight parses as not calculated yet', () {
+    final json = weighedPickupTaskJson(totalWeight: 1.10);
+    json['total_price'] = 0;
+    final task = DeliveryTask.fromJson(json);
+    expect(task.totalWeightKg, 1.10);
+    expect(task.totalPriceRial, isNull);
+    expect(task.totalFeeRial, isNull);
+    final breakdown = calculatePriceBreakdown(task, 1.10);
+    expect(breakdown.shipmentPriceRial, isNull);
+    expect(breakdown.totalRial, isNull);
   });
 }

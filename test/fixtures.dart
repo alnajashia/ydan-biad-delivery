@@ -7,6 +7,7 @@ import 'package:ydan_biad_delivery/core/storage/cache_helper.dart';
 import 'package:ydan_biad_delivery/core/utils/result.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/data/datasources/courier_task_store.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/domain/entities/delivery_task.dart';
+import 'package:ydan_biad_delivery/features/shipment_delivery/domain/entities/shipment_price_breakdown.dart';
 import 'package:ydan_biad_delivery/features/shipment_delivery/domain/repositories/courier_repository.dart';
 import 'package:ydan_biad_delivery/l10n/app_localizations.dart';
 
@@ -155,6 +156,8 @@ class FakeCourierRepository implements CourierRepository {
   final List<DeliveryTask> seedTasks;
   Failure? listFailure;
 
+  Failure? pricePreviewFailure;
+  double? pricePreviewWeightKg;
   String? verifyPickupCode;
   int? verifyPickupId;
   double? verifyPickupActualWeightKg;
@@ -195,6 +198,35 @@ class FakeCourierRepository implements CourierRepository {
       return const ResultFailure(ServerFailure('المهمة غير موجودة'));
     }
     return Success(found.first);
+  }
+
+  @override
+  Future<Result<ShipmentPriceBreakdown>> pricePreview(
+    DeliveryTask task,
+    double actualWeightKg,
+  ) async {
+    pricePreviewWeightKg = actualWeightKg;
+    if (pricePreviewFailure != null) {
+      return ResultFailure(pricePreviewFailure!);
+    }
+    // Mirrors the backend preview for a route with no price row:
+    // default 500/kg weight charge + 400 home-pickup fee =
+    // shipment price; home delivery not requested yet.
+    final weightCharge = (500 * actualWeightKg).round();
+    return Success(
+      ShipmentPriceBreakdown(
+        senderBranchName: task.senderBranchName,
+        receiverBranchName: task.receiverBranchName,
+        totalWeightKg: actualWeightKg,
+        parcelCount: task.parcelCount,
+        shipmentPriceRial: weightCharge + 400,
+        deliveryPriceRial: null,
+        totalRial: weightCharge + 400,
+        pricePerKgRial: 500,
+        weightChargeRial: weightCharge,
+        pickupFeeRial: 400,
+      ),
+    );
   }
 
   @override

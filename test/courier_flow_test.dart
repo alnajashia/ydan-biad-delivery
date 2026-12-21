@@ -57,14 +57,19 @@ void main() {
     await tester.tap(find.text('تم ادخال الاوزان'));
     await tester.pumpAndSettle();
 
-    // System price BEFORE the sender code: not calculated yet and
-    // no sender branch — no fabricated 4,500 / 0 total.
+    // System price BEFORE the sender code: the backend preview
+    // prices the weighed 6.8kg (500×6.8=3,400 + 400 pickup fee =
+    // 3,800 shipment price/total) — never 0, no sender branch yet.
     expect(find.text('سعر النظام'), findsOneWidget);
     expect(find.text('سعر الشحنة'), findsOneWidget);
     expect(find.text('سعر التوصيل'), findsOneWidget);
-    expect(find.text('لم يحسب بعد'), findsNWidgets(2));
+    expect(repo.pricePreviewWeightKg, closeTo(6.8, 0.001));
+    expect(find.text('3,400 ريال'), findsOneWidget);
+    expect(find.text('400 ريال'), findsOneWidget);
+    expect(find.text('3,800 ريال'), findsNWidgets(2));
+    expect(find.text('لم يحسب بعد'), findsNothing);
+    expect(find.text('0 ريال'), findsNothing);
     expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
-    expect(find.text('4,500 ريال'), findsNothing);
     await tester.tap(find.text('تأكيد'));
     await _pumpFrames(tester);
 

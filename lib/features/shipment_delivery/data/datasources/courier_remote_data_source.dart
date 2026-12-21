@@ -4,6 +4,7 @@ import '../../../../core/errors/error_model.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/delivery_task.dart';
+import '../../domain/entities/shipment_price_breakdown.dart';
 
 /// Talks to the courier endpoints (`/courier/tasks…`) through the
 /// core [ApiClient]. The backend only ever returns the signed-in
@@ -64,6 +65,39 @@ class CourierRemoteDataSource {
     );
   }
 
+  /// POST /courier/tasks/{id}/price-preview — prices the weighed
+  /// actual weight (shipping charge + pickup delivery fee = total)
+  /// without recording it; the sender sees the real system price
+  /// before giving the pickup code.
+  Future<ShipmentPriceBreakdown> pricePreview(
+    DeliveryTask task,
+    double actualWeightKg,
+  ) async {
+    final response = await _client.post(
+      ApiEndpoints.courierPricePreview(task.id),
+      data: {'actual_weight': actualWeightKg},
+    );
+    final map = _asMap(response);
+    final price = map['price'];
+    final breakdown = price is Map
+        ? priceBreakdownFromPreview(
+            task,
+            actualWeightKg,
+            Map<String, dynamic>.from(price),
+          )
+        : null;
+    if (breakdown == null) {
+      throw ServerException(
+        const ErrorModel(
+          statusCode: 0,
+          message:
+              'تعذر حساب السعر الآن، وسيُحسب من الوزن الفعلي بعد تأكيد الاستلام.',
+        ),
+      );
+    }
+    return breakdown;
+  }
+
   /// POST /courier/tasks/{id}/verify-pickup — verifies the sender's
   /// pickup code and sends the total actual weight the courier
   /// weighed (`actual_weight`, kg) so the backend records it and
@@ -77,10 +111,7 @@ class CourierRemoteDataSource {
   }) async {
     final response = await _client.post(
       ApiEndpoints.courierVerifyPickup(id),
-      data: {
-        'code': code,
-        'actual_weight': ?actualWeightKg,
-      },
+      data: {'code': code, 'actual_weight': ?actualWeightKg},
     );
     final map = _asMap(response);
     return PickupVerificationResult(

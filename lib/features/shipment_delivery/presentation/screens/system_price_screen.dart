@@ -11,15 +11,18 @@ import '../widgets/delivery_chrome.dart';
 /// «سعر النظام» — سعر الشحنة + سعر التوصيل + الإجمالي, exactly as
 /// the backend calculated them from the ACTUAL weight.
 ///
-/// Pre-receipt model: the backend calculates the shipment price
-/// when pickup is confirmed with the sender's code (the entered
-/// weight is sent as `actual_weight`), so before that confirmation
-/// this screen re-fetches the task and, while the price is still
-/// pending, says «لم يحسب بعد» in plain Arabic instead of showing
-/// an invented 0. After confirmation the same breakdown, with the
-/// real numbers, is on the «استلام الشحنة» screen. The sender
-/// branch likewise stays «لم تصل إلى فرع الإرسال بعد» until branch
-/// receipt; weighing never assigns it.
+/// The courier has entered the actual weight, so the sender sees
+/// the real price now: this screen asks the backend to price that
+/// weight (price-preview — weight charge + home-pickup fee =
+/// shipment price, plus the delivery price when one exists,
+/// default per-kg rate when the route has no price row) without
+/// recording anything yet. Confirming with the sender's code then
+/// stores exactly this shipment price. A weighed shipment never
+/// shows 0: if the preview cannot be calculated the screen says
+/// «لم يحسب بعد» in plain Arabic with a retry, and the pickup can
+/// still continue. The sender branch likewise stays
+/// «لم تصل إلى فرع الإرسال بعد» until branch receipt; weighing
+/// never assigns it.
 class SystemPriceScreen extends StatefulWidget {
   const SystemPriceScreen({
     super.key,
@@ -31,9 +34,8 @@ class SystemPriceScreen extends StatefulWidget {
   final DeliveryTask task;
   final double totalWeightKg;
 
-  /// Injectable for tests / the flow; when present the task is
-  /// re-fetched so a price the backend already calculated (e.g. a
-  /// corrected weight) is shown fresh.
+  /// Injectable for tests / the flow; used to price the weighed
+  /// actual weight before the sender's code.
   final CourierRepository? repository;
 
   @override
@@ -41,36 +43,59 @@ class SystemPriceScreen extends StatefulWidget {
 }
 
 class _SystemPriceScreenState extends State<SystemPriceScreen> {
-  late DeliveryTask _task = widget.task;
+  ShipmentPriceBreakdown? _preview;
   bool _fetching = false;
+  bool _previewFailed = false;
+
+  /// The backend already priced this exact recorded weight (e.g.
+  /// re-entering the flow) — no preview call needed.
+  bool get _alreadyPriced {
+    final recorded = widget.task.totalWeightKg;
+    return recorded != null &&
+        (recorded - widget.totalWeightKg).abs() < 0.005 &&
+        calculatePriceBreakdown(widget.task, widget.totalWeightKg).isPriced;
+  }
 
   @override
   void initState() {
     super.initState();
-    _fetchFresh();
+    if (!_alreadyPriced) _loadPreview();
   }
 
-  Future<void> _fetchFresh() async {
+  Future<void> _loadPreview() async {
     final repository = widget.repository;
     if (repository == null) return;
-    setState(() => _fetching = true);
-    final result = await repository.task(widget.task.id);
-    if (!mounted) return;
     setState(() {
-      _fetching = false;
-      final fresh = result.valueOrNull;
-      if (fresh != null) _task = fresh;
+      _fetching = true;
+      _previewFailed = false;
     });
+    final result = await repository.pricePreview(
+      widget.task,
+      widget.totalWeightKg,
+    );
+    if (!mounted) return;
+    result.fold(
+      (_) => setState(() {
+        _fetching = false;
+        _previewFailed = true;
+      }),
+      (breakdown) => setState(() {
+        _fetching = false;
+        _preview = breakdown;
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final breakdown = calculatePriceBreakdown(_task, widget.totalWeightKg);
+    final task = widget.task;
+    final breakdown =
+        _preview ?? calculatePriceBreakdown(task, widget.totalWeightKg);
     return DeliveryScaffold(
       title: 'سعر النظام',
       header: Text(
-        _task.displayShipmentNumber,
+        task.displayShipmentNumber,
         textAlign: TextAlign.center,
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w800,
@@ -79,7 +104,8 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
       bottom: AppButton(
         label: 'تأكيد',
         height: 52,
-        onPressed: () => Navigator.of(context).pop(true),
+        isLoading: _fetching,
+        onPressed: _fetching ? null : () => Navigator.of(context).pop(true),
       ),
       children: [
         Text(
@@ -107,18 +133,34 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
             borderRadius: AppRadius.borderLg,
             border: Border.all(color: AppColors.secondary),
           ),
-          child: Text(
-            breakdown.isPriced
-                ? 'سيظهر هذا السعر للعميل على التطبيق'
-                : 'لم يحسب السعر بعد — سيحسبه النظام من الوزن الفعلي '
-                      '(${widget.totalWeightKg.toStringAsFixed(2)} كجم) '
-                      'عند تأكيد الاستلام برمز العميل، وسيظهر لك بعدها '
-                      'سعر الشحنة وسعر التوصيل والإجمالي كاملاً',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.secondaryTextOnLight,
-              fontWeight: FontWeight.w700,
-            ),
+          child: Column(
+            children: [
+              Text(
+                breakdown.isPriced
+                    ? 'سيظهر هذا السعر للعميل على التطبيق'
+                    : _fetching
+                    ? 'جارٍ حساب السعر من الوزن الذي أدخلته…'
+                    : 'لم يحسب السعر بعد — تعذر حسابه الآن من الوزن '
+                          'الفعلي (${widget.totalWeightKg.toStringAsFixed(2)} كجم). '
+                          'يمكنك إعادة المحاولة، أو المتابعة وسيحسبه '
+                          'النظام عند تأكيد الاستلام برمز العميل، '
+                          'وسيظهر لك بعدها سعر الشحنة وسعر التوصيل '
+                          'والإجمالي كاملاً',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: AppColors.secondaryTextOnLight,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (_previewFailed && !_fetching) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppButton.secondary(
+                  label: 'إعادة حساب السعر',
+                  height: 44,
+                  onPressed: _loadPreview,
+                ),
+              ],
+            ],
           ),
         ),
       ],
@@ -157,6 +199,21 @@ class PriceBreakdownCard extends StatelessWidget {
           ),
           _PriceRow(label: 'عدد الطرود', value: '${breakdown.parcelCount}'),
           const Divider(height: AppSpacing.lg),
+          if (breakdown.pricePerKgRial != null)
+            _PriceRow(
+              label: 'سعر الكيلو',
+              value: '${formatRial(breakdown.pricePerKgRial!)} ريال',
+            ),
+          if (breakdown.weightChargeRial != null)
+            _PriceRow(
+              label: 'أجرة الوزن',
+              value: '${formatRial(breakdown.weightChargeRial!)} ريال',
+            ),
+          if (breakdown.pickupFeeRial != null)
+            _PriceRow(
+              label: 'رسوم الاستلام من المنزل',
+              value: '${formatRial(breakdown.pickupFeeRial!)} ريال',
+            ),
           _PriceRow(
             label: 'سعر الشحنة',
             value: rialOrPending(breakdown.shipmentPriceRial, 'لم يحسب بعد'),

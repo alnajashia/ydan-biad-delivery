@@ -27,6 +27,8 @@ abstract final class ApiEndpoints {
   // shipments assigned to them; other couriers' tasks answer 404.
   static const String courierTasks = '/courier/tasks';
   static String courierTask(Object id) => '/courier/tasks/$id';
+  static String courierPricePreview(Object id) =>
+      '/courier/tasks/$id/price-preview';
   static String courierVerifyPickup(Object id) =>
       '/courier/tasks/$id/verify-pickup';
   static String courierStartDelivery(Object id) =>
