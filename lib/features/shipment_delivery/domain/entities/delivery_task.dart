@@ -123,6 +123,8 @@ class DeliveryTask {
     this.shipmentPriceRial,
     required this.parcels,
     this.recipientAltPhone,
+    this.senderName,
+    this.senderPhone,
     this.pickupPerson,
     this.latitude,
     this.longitude,
@@ -143,6 +145,14 @@ class DeliveryTask {
   final String recipientName;
   final String recipientPhone;
   final String? recipientAltPhone;
+
+  /// The sender (the customer who created the shipment), from the
+  /// backend's `sender_name` / `sender_phone`. Null while the
+  /// backend response does not carry them — a pickup task must
+  /// then say the sender's number is missing, never silently
+  /// contact the recipient instead.
+  final String? senderName;
+  final String? senderPhone;
 
   /// The person physically present at pickup (sender side).
   final String? pickupPerson;
@@ -188,6 +198,23 @@ class DeliveryTask {
 
   bool get isPickup => kind == CourierTaskKind.pickup;
 
+  /// The party the courier contacts on this leg: the SENDER on a
+  /// pickup task, the RECIPIENT on a delivery task. The pickup
+  /// name is the person physically present when known, else the
+  /// sender's own name — never the recipient's.
+  String get contactName => isPickup
+      ? ((pickupPerson?.trim().isNotEmpty ?? false)
+            ? pickupPerson!.trim()
+            : (senderName?.trim() ?? ''))
+      : recipientName;
+
+  /// The phone of [contactName]'s party for this leg. Empty when
+  /// the backend did not send it (e.g. no `sender_phone` yet) —
+  /// callers show a plain "number not available" message instead
+  /// of falling back to the other party's number.
+  String get contactPhone =>
+      isPickup ? (senderPhone?.trim() ?? '') : recipientPhone.trim();
+
   int get parcelCount =>
       parcels.isNotEmpty ? parcels.length : (parcelsCount ?? 0);
 
@@ -217,6 +244,8 @@ class DeliveryTask {
     'recipient_name': recipientName,
     'recipient_phone': recipientPhone,
     'recipient_alt_phone': recipientAltPhone,
+    'sender_name': senderName,
+    'sender_phone': senderPhone,
     'pickup_person': pickupPerson,
     'pickup_area_name': isPickup ? addressCity : null,
     'pickup_address': isPickup ? addressDetails : null,
@@ -331,6 +360,33 @@ class DeliveryTask {
               .toList()
         : const <DeliveryParcel>[];
 
+    // The sender rides as flat sender_name/sender_phone in
+    // ShipmentResource; accept the nested customer/sender shapes
+    // too so a backend shape change cannot silently drop the
+    // number the courier must contact on a pickup.
+    String? senderField(String flatKey, String nestedKey) {
+      final flat = json[flatKey]?.toString().trim();
+      if (flat != null && flat.isNotEmpty) return flat;
+      final alias = json['customer_$nestedKey']?.toString().trim();
+      if (alias != null && alias.isNotEmpty) return alias;
+      for (final holderKey in ['customer', 'sender']) {
+        final holder = json[holderKey];
+        if (holder is Map) {
+          final direct = holder[nestedKey]?.toString().trim();
+          if (direct != null && direct.isNotEmpty) return direct;
+          final user = holder['user'];
+          if (user is Map) {
+            final fromUser = (user[nestedKey] ?? user['full_name'])
+                ?.toString()
+                .trim();
+            if (nestedKey == 'phone' && user[nestedKey] == null) continue;
+            if (fromUser != null && fromUser.isNotEmpty) return fromUser;
+          }
+        }
+      }
+      return null;
+    }
+
     String? branchName(String key) {
       final branch = json[key];
       if (branch is Map) return branch['name']?.toString();
@@ -378,6 +434,8 @@ class DeliveryTask {
       recipientName: json['recipient_name']?.toString() ?? '',
       recipientPhone: json['recipient_phone']?.toString() ?? '',
       recipientAltPhone: json['recipient_alt_phone']?.toString(),
+      senderName: senderField('sender_name', 'name'),
+      senderPhone: senderField('sender_phone', 'phone'),
       pickupPerson: json['pickup_person']?.toString(),
       addressCity: city,
       addressDetails: details,

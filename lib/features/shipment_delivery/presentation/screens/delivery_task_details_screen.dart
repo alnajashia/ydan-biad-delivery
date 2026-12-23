@@ -538,18 +538,67 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-class _PartyCard extends StatelessWidget {
+/// The party for this leg — the SENDER on a pickup task, the
+/// RECIPIENT on a delivery task ([DeliveryTask.contactName] /
+/// [DeliveryTask.contactPhone]). Call and WhatsApp always use
+/// that party's number; when it is missing the buttons explain
+/// so instead of contacting the other party. Each button is
+/// single-press: disabled with a spinner while opening.
+class _PartyCard extends StatefulWidget {
   const _PartyCard({required this.task});
 
   final DeliveryTask task;
 
   @override
+  State<_PartyCard> createState() => _PartyCardState();
+}
+
+class _PartyCardState extends State<_PartyCard> {
+  bool _calling = false;
+  bool _openingWhatsApp = false;
+
+  Future<void> _call(String missingMessage) async {
+    if (_calling) return;
+    setState(() => _calling = true);
+    try {
+      await callPhone(
+        context,
+        widget.task.contactPhone,
+        missingMessage: missingMessage,
+      );
+    } finally {
+      if (mounted) setState(() => _calling = false);
+    }
+  }
+
+  Future<void> _whatsApp(String missingMessage) async {
+    if (_openingWhatsApp) return;
+    setState(() => _openingWhatsApp = true);
+    try {
+      await openWhatsApp(
+        context,
+        widget.task.contactPhone,
+        missingMessage: missingMessage,
+      );
+    } finally {
+      if (mounted) setState(() => _openingWhatsApp = false);
+    }
+  }
+
+  Widget _spinner() => const SizedBox(
+    width: 18,
+    height: 18,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = context.textTheme;
-    final name = task.isPickup
-        ? (task.pickupPerson ?? task.recipientName)
-        : task.recipientName;
+    final task = widget.task;
+    final missingMessage = task.isPickup
+        ? l10n.senderPhoneMissing
+        : l10n.recipientPhoneMissing;
     return DeliveryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,25 +608,37 @@ class _PartyCard extends StatelessWidget {
             style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _InfoRow(label: l10n.nameLabel, value: name),
-          _InfoRow(label: l10n.phoneLabel, value: task.recipientPhone),
-          if (!task.isPickup && task.recipientAltPhone != null)
+          _InfoRow(label: l10n.nameLabel, value: task.contactName),
+          _InfoRow(
+            label: l10n.phoneLabel,
+            value: task.contactPhone.isEmpty
+                ? l10n.phoneNotAvailable
+                : task.contactPhone,
+          ),
+          if (!task.isPickup &&
+              (task.recipientAltPhone?.trim().isNotEmpty ?? false))
             _InfoRow(label: l10n.phoneLabel, value: task.recipientAltPhone!),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => callPhone(context, task.recipientPhone),
-                  icon: const Icon(Icons.call_outlined, size: 20),
+                  onPressed: _calling ? null : () => _call(missingMessage),
+                  icon: _calling
+                      ? _spinner()
+                      : const Icon(Icons.call_outlined, size: 20),
                   label: Text(l10n.callButton),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => openWhatsApp(context, task.recipientPhone),
-                  icon: const Icon(Icons.chat_outlined, size: 20),
+                  onPressed: _openingWhatsApp
+                      ? null
+                      : () => _whatsApp(missingMessage),
+                  icon: _openingWhatsApp
+                      ? _spinner()
+                      : const Icon(Icons.chat_outlined, size: 20),
                   label: Text(l10n.whatsappButton),
                 ),
               ),
@@ -589,15 +650,40 @@ class _PartyCard extends StatelessWidget {
   }
 }
 
-class _AddressCard extends StatelessWidget {
+class _AddressCard extends StatefulWidget {
   const _AddressCard({required this.task});
 
   final DeliveryTask task;
 
   @override
+  State<_AddressCard> createState() => _AddressCardState();
+}
+
+class _AddressCardState extends State<_AddressCard> {
+  bool _openingMap = false;
+
+  Future<void> _openMap() async {
+    if (_openingMap) return;
+    setState(() => _openingMap = true);
+    try {
+      final task = widget.task;
+      await openOnGoogleMaps(
+        context,
+        latitude: task.latitude,
+        longitude: task.longitude,
+        addressQuery: '${task.addressCity} ${task.addressDetails}'.trim(),
+        label: task.contactName,
+      );
+    } finally {
+      if (mounted) setState(() => _openingMap = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = context.textTheme;
+    final task = widget.task;
     return DeliveryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -621,17 +707,14 @@ class _AddressCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () => openOnGoogleMaps(
-                context,
-                latitude: task.latitude,
-                longitude: task.longitude,
-                addressQuery: '${task.addressCity} ${task.addressDetails}'
-                    .trim(),
-                label: task.isPickup
-                    ? (task.pickupPerson ?? task.recipientName)
-                    : task.recipientName,
-              ),
-              icon: const Icon(Icons.map_outlined, size: 20),
+              onPressed: _openingMap ? null : _openMap,
+              icon: _openingMap
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.map_outlined, size: 20),
               label: Text(l10n.showOnMapButton),
             ),
           ),
