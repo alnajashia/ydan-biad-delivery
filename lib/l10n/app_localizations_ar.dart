@@ -34,6 +34,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cannotOpenLink => 'تعذر فتح الرابط — تم نسخه بدلاً من ذلك';
 
   @override
+  String get phoneNotAvailable => 'رقم الهاتف غير متوفر بعد';
+
+  @override
+  String get senderPhoneMissing =>
+      'رقم هاتف المرسل غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه';
+
+  @override
+  String get recipientPhoneMissing =>
+      'رقم هاتف المستلم غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه';
+
+  @override
+  String get phoneNumberInvalid =>
+      'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع';
+
+  @override
   String get checkLocationHint =>
       'يرجى التأكد من انك في الموقع الصحيح للمتابعة';
 

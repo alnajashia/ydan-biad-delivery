@@ -146,6 +146,30 @@ abstract class AppLocalizations {
   /// **'تعذر فتح الرابط — تم نسخه بدلاً من ذلك'**
   String get cannotOpenLink;
 
+  /// No description provided for @phoneNotAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف غير متوفر بعد'**
+  String get phoneNotAvailable;
+
+  /// No description provided for @senderPhoneMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم هاتف المرسل غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه'**
+  String get senderPhoneMissing;
+
+  /// No description provided for @recipientPhoneMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم هاتف المستلم غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه'**
+  String get recipientPhoneMissing;
+
+  /// No description provided for @phoneNumberInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع'**
+  String get phoneNumberInvalid;
+
   /// No description provided for @checkLocationHint.
   ///
   /// In ar, this message translates to:

@@ -34,6 +34,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cannotOpenLink => 'Could not open the link — copied it instead';
 
   @override
+  String get phoneNotAvailable => 'Phone number not available yet';
+
+  @override
+  String get senderPhoneMissing =>
+      'The sender\'s phone number is not in this task\'s data — contact the branch to get it';
+
+  @override
+  String get recipientPhoneMissing =>
+      'The recipient\'s phone number is not in this task\'s data — contact the branch to get it';
+
+  @override
+  String get phoneNumberInvalid =>
+      'This phone number is not valid, so it cannot be contacted — check the number or contact the branch';
+
+  @override
   String get checkLocationHint =>
       'Please make sure you are at the correct location to continue';
 

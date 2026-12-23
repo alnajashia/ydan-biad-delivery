@@ -149,7 +149,9 @@ void main() {
     expect(find.text('واتساب'), findsOneWidget);
     expect(find.text('عرض على الخريطة'), findsOneWidget);
     expect(find.text('عبدالله جعفر'), findsWidgets);
-    expect(find.text('777123456'), findsOneWidget);
+    // Pickup party = the sender: his number, never the recipient's.
+    expect(find.text('711222333'), findsOneWidget);
+    expect(find.text('777123456'), findsNothing);
     expect(find.text('2026-12-04 - صباحاً'), findsOneWidget);
   });
 

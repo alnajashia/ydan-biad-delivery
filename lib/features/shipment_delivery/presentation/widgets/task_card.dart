@@ -69,9 +69,9 @@ class TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              task.isPickup
-                  ? (task.pickupPerson ?? task.recipientName)
-                  : task.recipientName,
+              // Pickup: the sender side (person present, else the
+              // sender) — never the recipient. Delivery: recipient.
+              task.contactName,
               style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             Text(

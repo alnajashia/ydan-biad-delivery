@@ -24,6 +24,8 @@ Map<String, dynamic> pickupTaskJson() => {
   'recipient_name': 'محمد الحداد',
   'recipient_phone': '777123456',
   'recipient_alt_phone': null,
+  'sender_name': 'عبدالله جعفر',
+  'sender_phone': '711222333',
   'pickup_person': 'عبدالله جعفر',
   'pickup_area_name': 'صنعاء - حراز',
   'pickup_address': 'شارع حدة، جوار سوبر ماركت المدينة',

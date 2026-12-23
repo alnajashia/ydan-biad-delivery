@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/utils/app_validators.dart';
+import '../../../../core/utils/phone_normalizer.dart';
 
 /// External contact actions for a task's party (sender / recipient).
 ///
@@ -48,27 +48,79 @@ Future<void> _openOrCopyOnce(
     ..showSnackBar(SnackBar(content: Text(l10n.cannotOpenLink)));
 }
 
+void _showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 /// Opens the dialer with the number (the dialer still needs the
-/// courier to press call).
-Future<void> callPhone(BuildContext context, String phone) async {
-  final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-  await _openOrCopy(context, Uri(scheme: 'tel', path: digits), phone);
+/// courier to press call). A missing number says so plainly
+/// ([missingMessage] names the party, e.g. the sender); an
+/// invalid one is named invalid — never a silent empty dialer.
+Future<void> callPhone(
+  BuildContext context,
+  String phone, {
+  String? missingMessage,
+}) async {
+  final uri = dialerUri(phone);
+  if (uri == null) {
+    _showMessage(
+      context,
+      phone.trim().isEmpty
+          ? (missingMessage ?? context.l10n.phoneNotAvailable)
+          : context.l10n.phoneNumberInvalid,
+    );
+    return;
+  }
+  await _openOrCopy(context, uri, phone);
   // When the dialer did not open, _openOrCopy already copied the
   // number and explained why; when it did open there is nothing
   // more to say.
 }
 
-/// Opens the WhatsApp chat with the number via its wa.me link.
-Future<void> openWhatsApp(BuildContext context, String phone) async {
-  final local = AppValidators.normalizeYemeniPhone(phone);
-  final international = local == null
-      ? phone.replaceAll(RegExp(r'[^0-9]'), '')
-      : '967$local';
-  await _openOrCopy(
-    context,
-    Uri.parse('https://wa.me/$international'),
-    'https://wa.me/$international',
-  );
+/// Opens the WhatsApp chat with the number: the WhatsApp app's
+/// own deep link first (the conversation opens inside WhatsApp),
+/// then the https://wa.me link as fallback, then copying the
+/// wa.me link with a plain explanation. A missing number says
+/// so plainly ([missingMessage] names the party, e.g. the
+/// sender) and an invalid one is named invalid — the courier
+/// is never sent to a generic wa.me page or the wrong chat.
+Future<void> openWhatsApp(
+  BuildContext context,
+  String phone, {
+  String? missingMessage,
+}) async {
+  final appUri = whatsAppAppUri(phone);
+  final webUri = whatsAppWebUri(phone);
+  if (appUri == null || webUri == null) {
+    _showMessage(
+      context,
+      phone.trim().isEmpty
+          ? (missingMessage ?? context.l10n.phoneNotAvailable)
+          : context.l10n.phoneNumberInvalid,
+    );
+    return;
+  }
+  // A rapid double tap must not open WhatsApp twice.
+  if (!_openingLinks.add(webUri.toString())) return;
+  try {
+    for (final uri in [appUri, webUri]) {
+      var opened = false;
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        opened = false;
+      }
+      if (!context.mounted) return;
+      if (opened) return;
+    }
+    await Clipboard.setData(ClipboardData(text: webUri.toString()));
+    if (!context.mounted) return;
+    _showMessage(context, context.l10n.cannotOpenLink);
+  } finally {
+    _openingLinks.remove(webUri.toString());
+  }
 }
 
 /// The ordered deep links that open the customer's location,
