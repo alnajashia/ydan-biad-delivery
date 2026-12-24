@@ -198,6 +198,47 @@ class DeliveryTask {
 
   bool get isPickup => kind == CourierTaskKind.pickup;
 
+  /// This task with any field it is missing filled from [other] —
+  /// the same shipment as the courier already had it. The
+  /// verify-pickup / start-delivery / verify-delivery responses
+  /// carry the updated shipment WITHOUT its sender, branches or
+  /// address relations loaded, so caching that response as-is
+  /// erased the sender's name/number and the route from the
+  /// courier's list (item 35). Weight, price and status always
+  /// come from THIS (newer) copy; only absent fields fall back.
+  DeliveryTask withFallbackFrom(DeliveryTask other) {
+    if (other.id != id) return this;
+    String? pick(String? mine, String? theirs) =>
+        (mine?.trim().isNotEmpty ?? false) ? mine : theirs;
+    return DeliveryTask(
+      id: id,
+      trackingNumber: pick(trackingNumber, other.trackingNumber) ?? '',
+      status: status,
+      kind: kind,
+      recipientName: pick(recipientName, other.recipientName) ?? '',
+      recipientPhone: pick(recipientPhone, other.recipientPhone) ?? '',
+      recipientAltPhone: pick(recipientAltPhone, other.recipientAltPhone),
+      senderName: pick(senderName, other.senderName),
+      senderPhone: pick(senderPhone, other.senderPhone),
+      pickupPerson: pick(pickupPerson, other.pickupPerson),
+      addressCity: pick(addressCity, other.addressCity) ?? '',
+      addressDetails: pick(addressDetails, other.addressDetails) ?? '',
+      latitude: latitude ?? other.latitude,
+      longitude: longitude ?? other.longitude,
+      deliveryDateLabel: pick(deliveryDateLabel, other.deliveryDateLabel) ?? '',
+      timeSlot: pick(timeSlot, other.timeSlot),
+      senderBranchName: pick(senderBranchName, other.senderBranchName),
+      receiverBranchName: pick(receiverBranchName, other.receiverBranchName),
+      totalPriceRial: totalPriceRial ?? other.totalPriceRial,
+      shipmentPriceRial: shipmentPriceRial ?? other.shipmentPriceRial,
+      deliveryFeeRial: deliveryFeeRial ?? other.deliveryFeeRial,
+      totalWeightKg: totalWeightKg ?? other.totalWeightKg,
+      parcels: parcels.isNotEmpty ? parcels : other.parcels,
+      parcelsCount: parcelsCount ?? other.parcelsCount,
+      notes: pick(notes, other.notes),
+    );
+  }
+
   /// The party the courier contacts on this leg: the SENDER on a
   /// pickup task, the RECIPIENT on a delivery task. The pickup
   /// name is the person physically present when known, else the
@@ -404,8 +445,51 @@ class DeliveryTask {
       // branch, and it must never stand in for the pickup address.
       city = json['pickup_area_name']?.toString() ?? '';
       details = json['pickup_address']?.toString() ?? '';
-      lat = _asDouble(json['pickup_latitude']);
-      lng = _asDouble(json['pickup_longitude']);
+      // The shipment's own pickup point first; when the customer
+      // chose his saved «المنزل» address the point may ride on the
+      // sender/customer record instead of the shipment (item 33:
+      // the location page said «لا تتوفر إحداثيات» while the
+      // previous page could show the sender's place). Accept every
+      // shape the backend may send — never invent a point.
+      lat = _firstDouble(json, const [
+        'pickup_latitude',
+        'sender_latitude',
+        'customer_latitude',
+        'latitude',
+      ]);
+      lng = _firstDouble(json, const [
+        'pickup_longitude',
+        'sender_longitude',
+        'customer_longitude',
+        'longitude',
+      ]);
+      if (lat == null || lng == null) {
+        for (final holderKey in const [
+          'pickup_address_snapshot',
+          'sender_address',
+          'customer_address',
+          'saved_address',
+          'customer',
+          'sender',
+        ]) {
+          final holder = json[holderKey];
+          if (holder is Map) {
+            lat ??= _asDouble(holder['latitude']);
+            lng ??= _asDouble(holder['longitude']);
+            final nested = holder['address'];
+            if (nested is Map) {
+              lat ??= _asDouble(nested['latitude']);
+              lng ??= _asDouble(nested['longitude']);
+            }
+          }
+          if (lat != null && lng != null) break;
+        }
+      }
+      // A half point is no point.
+      if (lat == null || lng == null) {
+        lat = null;
+        lng = null;
+      }
     } else {
       final address = json['delivery_address'];
       if (address is Map) {
@@ -514,6 +598,16 @@ String _groupThousands(int value) {
     buffer.write(digits[i]);
   }
   return buffer.toString();
+}
+
+/// First usable number among [keys] — a stored 0/0 point is the
+/// old fabrication and never counts as a real location.
+double? _firstDouble(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = _asDouble(json[key]);
+    if (value != null && value != 0) return value;
+  }
+  return null;
 }
 
 /// Numbers may arrive as JSON numbers or numeric strings depending

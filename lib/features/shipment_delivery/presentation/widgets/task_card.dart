@@ -57,7 +57,7 @@ class TaskCard extends StatelessWidget {
                     favorite ? Icons.star : Icons.star_border,
                     color: favorite
                         ? AppColors.primary
-                        : AppColors.textSecondary,
+                        : context.colors.onSurfaceVariant,
                   ),
                   tooltip: l10n.favoritesTitle,
                   onPressed: () async {
@@ -76,23 +76,25 @@ class TaskCard extends StatelessWidget {
             ),
             Text(
               task.routeLabelFor(l10n),
-              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: theme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
             const Divider(height: AppSpacing.lg),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.inventory_2_outlined,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: context.colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(l10n.parcelsCount(task.parcelCount)),
                 const SizedBox(width: AppSpacing.lg),
-                const Icon(
+                Icon(
                   Icons.scale_outlined,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: context.colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(task.totalWeightLabelFor(l10n)),
@@ -122,17 +124,11 @@ class _StateBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.textTheme;
     final (Color background, Color foreground) = switch (state) {
-      CourierTaskState.done => (
-        AppColors.secondaryLight,
-        AppColors.secondaryTextOnLight,
-      ),
-      CourierTaskState.inProgress => (
-        AppColors.primaryLight,
-        AppColors.primary,
-      ),
+      CourierTaskState.done => (context.secondaryTint, context.onSecondaryTint),
+      CourierTaskState.inProgress => (context.primaryTint, AppColors.primary),
       CourierTaskState.notDone => (
-        AppColors.surfaceMuted,
-        AppColors.textSecondary,
+        context.colors.surfaceContainerLow,
+        context.colors.onSurfaceVariant,
       ),
     };
     return Container(

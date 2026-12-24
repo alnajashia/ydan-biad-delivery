@@ -52,11 +52,50 @@ class CourierTaskStore {
 
   /// Current tasks first: anything the backend still lists, plus
   /// cached tasks that left the list (past tasks), newest first.
+  ///
+  /// A live copy that is OLDER than the cached one never wins
+  /// (item 35): a list fetch that started before verify-pickup
+  /// can land after it, still saying «لم يوزن بعد / لم يحسب بعد»
+  /// for a shipment the courier already weighed and the system
+  /// already priced. The weighed copy is kept, filled with any
+  /// field only the live copy carries.
   List<DeliveryTask> mergedWith(List<DeliveryTask> live) {
+    final cachedById = {for (final t in _cached) t.id: t};
+    final mergedLive = [
+      for (final t in live)
+        if (cachedById[t.id] != null && _isNewer(cachedById[t.id]!, t))
+          cachedById[t.id]!.withFallbackFrom(t)
+        else
+          t,
+    ];
     final liveIds = {for (final t in live) t.id};
     final past = _cached.where((t) => !liveIds.contains(t.id));
-    return [...live, ...past];
+    return [...mergedLive, ...past];
   }
+
+  /// Whether [a] is a later state of the same shipment than [b]:
+  /// a further-along status, or a recorded weight/price where the
+  /// other copy still has none.
+  static bool _isNewer(DeliveryTask a, DeliveryTask b) {
+    final rankA = _statusRank(a.status);
+    final rankB = _statusRank(b.status);
+    if (rankA != rankB) return rankA > rankB;
+    if (a.totalWeightKg != null && b.totalWeightKg == null) return true;
+    if (a.totalPriceRial != null && b.totalPriceRial == null) return true;
+    return false;
+  }
+
+  static int _statusRank(ShipmentStatus status) => switch (status) {
+    ShipmentStatus.awaitingPickup => 0,
+    ShipmentStatus.toSourceBranch => 1,
+    ShipmentStatus.atSourceBranch => 2,
+    ShipmentStatus.inTransit => 3,
+    ShipmentStatus.atDestinationBranch => 4,
+    ShipmentStatus.outForDelivery => 5,
+    ShipmentStatus.delivered => 6,
+    ShipmentStatus.onHold => -1,
+    ShipmentStatus.cancelled => -1,
+  };
 
   Future<void> load() async {
     if (_loaded) return;
@@ -106,13 +145,22 @@ class CourierTaskStore {
     );
   }
 
-  /// Merges freshly fetched tasks into the cache (newest copy wins
-  /// per id) and persists the bounded list.
+  /// Merges freshly fetched tasks into the cache and persists the
+  /// bounded list. Per id the NEWEST copy wins (see [_isNewer]):
+  /// a stale unweighed list copy landing after verify-pickup must
+  /// not erase the recorded weight/price from the courier's own
+  /// list (item 35); whichever copy wins is filled with the
+  /// fields only the other one carries (sender, branches).
   Future<void> cacheTasks(List<DeliveryTask> tasks) async {
     await load();
     final byId = {for (final t in _cached) t.id: t};
     for (final t in tasks) {
-      byId[t.id] = t;
+      final existing = byId[t.id];
+      byId[t.id] = existing == null
+          ? t
+          : _isNewer(existing, t)
+          ? existing.withFallbackFrom(t)
+          : t.withFallbackFrom(existing);
     }
     final all = byId.values.toList()
       ..sort((a, b) => b.id.compareTo(a.id));

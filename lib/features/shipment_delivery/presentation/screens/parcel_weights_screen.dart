@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -101,7 +102,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
           Text(
             'قم بوزن كل طرد وادخال الوزن الفعلي',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
+              color: context.colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -163,7 +164,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                           Text(
                             widget.task.parcels[i].description,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: context.colors.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -210,7 +211,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                 'الاستلام، وسيظهر لك سعر الشحنة وسعر التوصيل '
                 'والإجمالي كاملاً',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ),
             ],

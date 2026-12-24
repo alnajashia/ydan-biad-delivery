@@ -19,7 +19,8 @@ class NotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => cubit ?? sl<NotificationsCubit>()..load(),
+      create: (_) => cubit ?? sl<NotificationsCubit>()
+        ..load(),
       child: const _NotificationsView(),
     );
   }
@@ -116,17 +117,19 @@ class _NotificationTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: unread
-              ? AppColors.primaryLight
+              ? context.primaryTint
               : context.colors.surfaceContainerLowest,
           borderRadius: AppRadius.borderLg,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.colors.outline),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               Icons.notifications_outlined,
-              color: unread ? AppColors.primary : AppColors.textSecondary,
+              color: unread
+                  ? AppColors.primary
+                  : context.colors.onSurfaceVariant,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -144,7 +147,7 @@ class _NotificationTile extends StatelessWidget {
                     Text(
                       notification.body,
                       style: theme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -153,7 +156,7 @@ class _NotificationTile extends StatelessWidget {
                     Text(
                       _formatDate(notification.createdAt!),
                       style: theme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -175,8 +178,9 @@ class _NotificationTile extends StatelessWidget {
                 tooltip: 'تعليم كمقروء',
                 color: AppColors.primary,
                 visualDensity: VisualDensity.compact,
-                onPressed: () =>
-                    context.read<NotificationsCubit>().markRead(notification.id),
+                onPressed: () => context.read<NotificationsCubit>().markRead(
+                  notification.id,
+                ),
               ),
             ],
           ],

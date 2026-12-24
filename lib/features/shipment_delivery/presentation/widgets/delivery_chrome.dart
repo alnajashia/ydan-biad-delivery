@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_spacing.dart';
 
 /// The parcel glyph used by every parcel tile in the flow.
 const IconData parcelTileIcon = Icons.inventory_2_outlined;
 
-/// Scaffold shared by every ShipmentDelivery screen: white surface,
-/// centred title, RTL back arrow at the top — exactly as the designs.
+/// Scaffold shared by every ShipmentDelivery screen: themed surface
+/// (white in light mode, dark surface at night), centred title, RTL
+/// back arrow at the top — exactly as the designs, in both modes.
 class DeliveryScaffold extends StatelessWidget {
   const DeliveryScaffold({
     super.key,
@@ -29,26 +30,29 @@ class DeliveryScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // These screens are designed light-only (white surfaces). Force the
-    // light text theme so a device in dark mode never renders the
-    // near-white dark-theme text on the white background.
-    return Theme(
-      data: AppTheme.light,
-      child: Scaffold(
-      backgroundColor: AppColors.white,
+    // Night mode applies here like everywhere else (item 32): the
+    // scaffold, app bar and cards follow the active theme instead of
+    // forcing light surfaces under near-white dark-theme text.
+    final surface = context.colors.surface;
+    return Scaffold(
+      backgroundColor: surface,
       appBar: AppBar(
-        backgroundColor: AppColors.white,
+        backgroundColor: surface,
+        foregroundColor: context.colors.onSurface,
         elevation: 0,
         centerTitle: true,
         title: Text(
           title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
         leading: showBack
             ? IconButton(
-                icon: const Icon(Icons.arrow_forward, color: AppColors.black),
+                icon: Icon(
+                  Icons.arrow_forward,
+                  color: context.colors.onSurface,
+                ),
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
@@ -85,12 +89,11 @@ class DeliveryScaffold extends StatelessWidget {
           ],
         ),
       ),
-      ),
     );
   }
 }
 
-/// The bordered white card used across all the delivery designs.
+/// The bordered themed card used across all the delivery designs.
 class DeliveryCard extends StatelessWidget {
   const DeliveryCard({super.key, required this.child, this.padding});
 
@@ -103,9 +106,9 @@ class DeliveryCard extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? AppSpacing.cardPadding,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.colors.surface,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.outline),
       ),
       child: child,
     );
@@ -122,8 +125,8 @@ class PeachIconCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.primaryLight,
+      decoration: BoxDecoration(
+        color: context.primaryTint,
         shape: BoxShape.circle,
       ),
       child: Icon(icon, color: AppColors.primary, size: 26),
@@ -190,8 +193,10 @@ class DeliveryMapPreview extends StatelessWidget {
               child: Center(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.white,
-                    foregroundColor: AppColors.secondaryTextOnLight,
+                    backgroundColor: context.colors.surface,
+                    foregroundColor: context.isDark
+                        ? AppColors.secondary
+                        : context.onSecondaryTint,
                     side: const BorderSide(color: AppColors.secondary),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.borderMd,
@@ -272,7 +277,7 @@ class ParcelIndexChip extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.outline),
         borderRadius: const BorderRadius.only(
           topRight: Radius.circular(AppRadius.lg),
           bottomLeft: Radius.circular(AppRadius.md),
@@ -281,9 +286,9 @@ class ParcelIndexChip extends StatelessWidget {
       child: Text(
         index.toString().padLeft(2, '0'),
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
+          color: context.colors.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

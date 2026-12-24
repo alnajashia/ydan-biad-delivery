@@ -9,8 +9,8 @@ import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/entities/shipment_price_breakdown.dart';
-import 'system_price_screen.dart';
 import '../widgets/delivery_chrome.dart';
+import 'system_price_screen.dart';
 
 /// «استلام الشحنة» — pickup success: totals, the branch confirmation
 /// code to hand to the branch employee, and the order status box.
@@ -101,13 +101,13 @@ class ShipmentReceivedScreen extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: const BoxDecoration(
-                        color: AppColors.secondaryLight,
+                      decoration: BoxDecoration(
+                        color: context.secondaryTint,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.key_outlined,
-                        color: AppColors.secondaryTextOnLight,
+                        color: context.onSecondaryTint,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -152,7 +152,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                 Text(
                   l10n.sameCodeNote,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -161,7 +161,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                   'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد '
                   'انك قمت بتسليم الشحنة',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -179,7 +179,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.secondaryLight,
+              color: context.secondaryTint,
               borderRadius: AppRadius.borderLg,
               border: Border.all(color: AppColors.secondary),
             ),
@@ -187,7 +187,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
               'تم الاستلام من العميل',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.secondaryTextOnLight,
+                color: context.onSecondaryTint,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -52,7 +53,7 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
             child: LinearProgressIndicator(
               value: total == 0 ? 0 : done / total,
               minHeight: 10,
-              backgroundColor: AppColors.surfaceMuted,
+              backgroundColor: context.colors.surfaceContainerLow,
               color: AppColors.secondary,
             ),
           ),
@@ -60,7 +61,7 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
           Text(
             'يرجى التحقق من جميع الطرود المعلنة',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: context.colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -118,9 +119,14 @@ class _ParcelVerifyCard extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: verified ? AppColors.secondary : AppColors.black,
+                    color: verified
+                        ? AppColors.secondary
+                        : context.colors.onSurface,
                   ),
-                  child: const Icon(Icons.check, color: AppColors.white),
+                  child: Icon(
+                    Icons.check,
+                    color: verified ? AppColors.white : context.colors.surface,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -137,7 +143,7 @@ class _ParcelVerifyCard extends StatelessWidget {
                     Text(
                       parcel.description,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -149,13 +155,13 @@ class _ParcelVerifyCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: verified
                       ? AppColors.secondary
-                      : AppColors.surfaceMuted,
+                      : context.colors.surfaceContainerLow,
                   borderRadius: AppRadius.borderMd,
                 ),
                 child: Icon(
                   parcelTileIcon,
                   size: 40,
-                  color: verified ? AppColors.white : AppColors.black,
+                  color: verified ? AppColors.white : context.colors.onSurface,
                 ),
               ),
             ],

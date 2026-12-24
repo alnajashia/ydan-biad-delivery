@@ -72,8 +72,9 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
         _loading = false;
         _error = failure.message;
       }),
-      (page) {
-        unawaited(_store.cacheTasks(page.items));
+      (page) async {
+        await _store.cacheTasks(page.items);
+        if (!mounted) return;
         setState(() {
           _live = page.items;
           _merged = _store.mergedWith(page.items);
@@ -121,7 +122,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   Future<void> _openTask(DeliveryTask task) async {
     if (_opening) return;
     _opening = true;
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
           task: task,
@@ -131,7 +132,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
       ),
     );
     _opening = false;
-    if (changed == true && mounted) _load();
+    if (mounted) _load();
   }
 
   @override
@@ -240,16 +241,18 @@ class _FilterChip extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surfaceMuted,
+          color: selected
+              ? AppColors.primary
+              : context.colors.surfaceContainerLow,
           borderRadius: AppRadius.borderPill,
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primary : context.colors.outline,
           ),
         ),
         child: Text(
           label,
           style: theme.labelLarge?.copyWith(
-            color: selected ? AppColors.white : AppColors.textPrimary,
+            color: selected ? AppColors.white : context.colors.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

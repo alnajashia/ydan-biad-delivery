@@ -104,7 +104,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
           l10n.codeHint,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
+            color: context.colors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -200,7 +200,7 @@ class ShipmentDeliveredScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             decoration: BoxDecoration(
-              color: AppColors.secondaryLight,
+              color: context.secondaryTint,
               borderRadius: AppRadius.borderLg,
               border: Border.all(color: AppColors.secondary),
             ),
@@ -208,7 +208,7 @@ class ShipmentDeliveredScreen extends StatelessWidget {
               l10n.statusDelivered,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: AppColors.secondaryTextOnLight,
+                color: context.onSecondaryTint,
                 fontWeight: FontWeight.w700,
               ),
             ),
