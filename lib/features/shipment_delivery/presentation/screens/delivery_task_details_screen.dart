@@ -15,6 +15,7 @@ import '../widgets/contact_actions.dart';
 import '../widgets/delivery_chrome.dart';
 import 'location_screen.dart';
 import 'parcel_details_screen.dart';
+import 'parcels_details_screen.dart';
 import 'parcel_verification_screen.dart';
 import 'parcel_weights_screen.dart';
 import 'shipment_received_screen.dart';
@@ -91,16 +92,34 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
         _loading = false;
         _error = failure.message;
       }),
-      (task) => setState(() {
-        _task = task;
-        _seedVerified(task);
-        _loading = false;
-      }),
+      (task) {
+        // Keep the on-device copy in step with the server's, so
+        // home/list show the same weight/price as these details.
+        _store?.cacheTasks([task]);
+        setState(() {
+          _task = task;
+          _seedVerified(task);
+          _loading = false;
+        });
+      },
     );
   }
 
   bool get _allVerified =>
       _task.parcels.isNotEmpty && _verifiedIds.length >= _task.parcels.length;
+
+  /// «تفاصيل الطرود» opens the parcels' details themselves —
+  /// read-only (item 34), never the verification checklist.
+  Future<void> _openParcelsDetails() async {
+    if (_opening) return;
+    _opening = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ParcelsDetailsScreen(task: _task),
+      ),
+    );
+    _opening = false;
+  }
 
   Future<void> _openVerification() async {
     if (_opening) return;
@@ -183,7 +202,14 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
             // Phase 8: the branch code IS the pickup code the sender
             // gave the courier — no BR- prefix, no new code.
             branchCode = result.valueOrNull?.branchConfirmationCode;
-            updatedTask = result.valueOrNull?.task;
+            // The response shipment lacks sender/branches/address;
+            // fill them from the task the courier already had so
+            // the weighed copy cached for home/list keeps the
+            // sender and route next to the new weight/price.
+            updatedTask = result.valueOrNull?.task.withFallbackFrom(task);
+            if (updatedTask != null && mounted) {
+              setState(() => _task = updatedTask!);
+            }
             await _store?.markCompleted(task.id);
             if (updatedTask != null) {
               await _store?.cacheTasks([updatedTask!]);
@@ -241,7 +267,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
         ).showSnackBar(SnackBar(content: Text(failure.message)));
         return;
       }
-      task = result.valueOrNull ?? task;
+      task = result.valueOrNull?.withFallbackFrom(task) ?? task;
       setState(() => _task = task);
     }
     if (!mounted) return;
@@ -254,7 +280,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
           isPickup: false,
           onSubmit: (code) async {
             final result = await _repository.verifyDelivery(task.id, code);
-            deliveredTask = result.valueOrNull;
+            deliveredTask = result.valueOrNull?.withFallbackFrom(task);
             if (deliveredTask != null) {
               await _store?.markCompleted(task.id);
               await _store?.cacheTasks([deliveredTask!]);
@@ -325,6 +351,37 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: InkWell(
+                    borderRadius: AppRadius.borderLg,
+                    onTap: _openParcelsDetails,
+                    child: DeliveryCard(
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.inventory_2_outlined,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              l10n.parcelsDetails,
+                              style: context.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 if (task.isPickup)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -341,7 +398,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                             const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Text(
-                                l10n.parcelsDetails,
+                                'التحقق من الطرود',
                                 style: context.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -353,10 +410,10 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                                 color: AppColors.secondary,
                               )
                             else
-                              const Icon(
+                              Icon(
                                 Icons.arrow_forward_ios,
                                 size: 16,
-                                color: AppColors.textSecondary,
+                                color: context.colors.onSurfaceVariant,
                               ),
                           ],
                         ),
@@ -396,7 +453,8 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                                       parcel.description,
                                       style: context.textTheme.bodySmall
                                           ?.copyWith(
-                                            color: AppColors.textSecondary,
+                                            color:
+                                                context.colors.onSurfaceVariant,
                                           ),
                                     ),
                                 ],
@@ -404,10 +462,10 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                             ),
                             Text(parcel.weightLabelFor(l10n)),
                             const SizedBox(width: AppSpacing.xs),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_ios,
                               size: 14,
-                              color: AppColors.textSecondary,
+                              color: context.colors.onSurfaceVariant,
                             ),
                           ],
                         ),
@@ -481,13 +539,13 @@ class _SummaryCard extends StatelessWidget {
                   vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryLight,
+                  color: context.secondaryTint,
                   borderRadius: AppRadius.borderMd,
                 ),
                 child: Text(
                   task.statusLabel(l10n),
                   style: theme.labelMedium?.copyWith(
-                    color: AppColors.secondaryTextOnLight,
+                    color: context.onSecondaryTint,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -497,13 +555,17 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             '${l10n.routeLabel}: ${task.routeLabelFor(l10n)}',
-            style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            style: theme.bodyMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
           ),
           if (task.parcels.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               task.parcelsSummaryLabel(l10n),
-              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: theme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ],
           const Divider(height: AppSpacing.lg),
@@ -701,7 +763,9 @@ class _AddressCardState extends State<_AddressCard> {
           if (task.addressDetails.isNotEmpty)
             Text(
               task.addressDetails,
-              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: theme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
@@ -740,7 +804,9 @@ class _InfoRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            style: theme.bodyMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
           ),
           Text(
             value,

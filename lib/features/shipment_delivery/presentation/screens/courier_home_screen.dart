@@ -51,8 +51,7 @@ class CourierHomeScreen extends StatefulWidget {
 class _CourierHomeScreenState extends State<CourierHomeScreen> {
   late final CourierRepository _repository =
       widget.repository ?? sl<CourierRepository>();
-  late final CourierTaskStore _store =
-      widget.store ?? sl<CourierTaskStore>();
+  late final CourierTaskStore _store = widget.store ?? sl<CourierTaskStore>();
 
   bool _loading = true;
   bool _opening = false;
@@ -79,9 +78,10 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         _loading = false;
         _error = failure.message;
       }),
-      (page) {
+      (page) async {
         // Cache first so the assigned-tasks tab keeps past tasks.
-        unawaited(_store.cacheTasks(page.items));
+        await _store.cacheTasks(page.items);
+        if (!mounted) return;
         setState(() {
           _live = page.items;
           _merged = _store.mergedWith(page.items);
@@ -113,7 +113,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
   Future<void> _openTask(DeliveryTask task) async {
     if (_opening) return;
     _opening = true;
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
           task: task,
@@ -123,7 +123,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
       ),
     );
     _opening = false;
-    if (changed == true && mounted) _load();
+    if (mounted) _load();
   }
 
   Future<void> _openFavorites() async {
@@ -131,10 +131,8 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
     _opening = true;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => FavoritesScreen(
-          repository: widget.repository,
-          store: _store,
-        ),
+        builder: (_) =>
+            FavoritesScreen(repository: widget.repository, store: _store),
       ),
     );
     _opening = false;
@@ -220,9 +218,9 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
                     DeliveryCard(
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.inbox_outlined,
-                            color: AppColors.textSecondary,
+                            color: context.colors.onSurfaceVariant,
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(child: Text(l10n.homeNoCurrentTask)),
@@ -253,10 +251,10 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.arrow_forward_ios,
                             size: 16,
-                            color: AppColors.textSecondary,
+                            color: context.colors.onSurfaceVariant,
                           ),
                         ],
                       ),
@@ -313,7 +311,7 @@ class _CountCard extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: theme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: context.colors.onSurfaceVariant,
               fontWeight: FontWeight.w700,
             ),
           ),

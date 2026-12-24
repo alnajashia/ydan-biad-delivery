@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -129,7 +130,7 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
             horizontal: AppSpacing.md,
           ),
           decoration: BoxDecoration(
-            color: AppColors.secondaryLight,
+            color: context.secondaryTint,
             borderRadius: AppRadius.borderLg,
             border: Border.all(color: AppColors.secondary),
           ),
@@ -148,7 +149,7 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
                           'والإجمالي كاملاً',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: AppColors.secondaryTextOnLight,
+                  color: context.onSecondaryTint,
                   fontWeight: FontWeight.w700,
                 ),
               ),

@@ -29,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
             Center(
               child: CircleAvatar(
                 radius: 38,
-                backgroundColor: AppColors.primaryLight,
+                backgroundColor: context.primaryTint,
                 child: Text(
                   user.initial,
                   style: theme.headlineMedium?.copyWith(
@@ -48,7 +48,9 @@ class ProfileScreen extends StatelessWidget {
             Text(
               user.phone,
               textAlign: TextAlign.center,
-              style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              style: theme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             _InfoCard(
@@ -66,7 +68,7 @@ class ProfileScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.colors.surfaceContainerLowest,
                 borderRadius: AppRadius.borderLg,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: context.colors.outline),
               ),
               child: ListTile(
                 leading: const Icon(
@@ -137,7 +139,7 @@ class _InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surfaceContainerLowest,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.outline),
       ),
       child: Column(
         children: [

@@ -60,8 +60,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         _error = failure.message;
         _items = _favoriteTasks(_store.cachedTasks);
       }),
-      (page) {
-        unawaited(_store.cacheTasks(page.items));
+      (page) async {
+        await _store.cacheTasks(page.items);
+        if (!mounted) return;
         setState(() {
           _items = _favoriteTasks(_store.mergedWith(page.items));
           _loading = false;
@@ -76,7 +77,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Future<void> _openTask(DeliveryTask task) async {
     if (_opening) return;
     _opening = true;
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DeliveryTaskDetailsScreen(
           task: task,
@@ -86,7 +87,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
     _opening = false;
-    if (changed == true && mounted) _load();
+    if (mounted) _load();
   }
 
   @override
