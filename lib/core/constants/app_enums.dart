@@ -111,35 +111,50 @@ enum CourierTaskState {
 
 /// Maps a backend [ShipmentStatus] to the courier's task state.
 ///
-/// A shipment the courier has already collected
-/// (`to_source_branch`, set by verify-pickup) or delivered is
-/// done for this courier leg; terminal cancelled shipments are
-/// done too. Every other status
-/// the backend still lists for the courier is an open task.
-/// [inProgress] is the local override: the courier started this
-/// task on this device.
+/// Shipment status is the truth (Ahmed, 2026-12-27): a pickup the
+/// courier collected (`to_source_branch`) is still «قيد الإنجاز» —
+/// it is in his custody until the branch employee confirms receipt
+/// with the code he gives them, so it is NEVER «منجزة» while the
+/// backend still lists it for him. It becomes done only once the
+/// branch receipt is confirmed: the status moved to
+/// `at_source_branch` or later, or the task left his live list
+/// ([leftLiveList]) after being in his custody. A delivery is done
+/// only when `delivered`. The local [completed] flag (set by older
+/// versions at pickup confirmation) never overrides a live status;
+/// it only counts for a task that already left the live list.
 CourierTaskState courierTaskStateFor(
   ShipmentStatus status, {
   bool inProgress = false,
   bool completed = false,
+  bool leftLiveList = false,
 }) {
-  if (completed) return CourierTaskState.done;
+  if (leftLiveList && completed) return CourierTaskState.done;
   return switch (status) {
-    ShipmentStatus.toSourceBranch ||
+    ShipmentStatus.awaitingPickup ||
+    ShipmentStatus.atDestinationBranch ||
+    ShipmentStatus.onHold =>
+      inProgress ? CourierTaskState.inProgress : CourierTaskState.notDone,
+    // In the courier's custody on the way to the branch: in
+    // progress until branch receipt removes it from his list.
+    ShipmentStatus.toSourceBranch =>
+      leftLiveList ? CourierTaskState.done : CourierTaskState.inProgress,
+    ShipmentStatus.outForDelivery => CourierTaskState.inProgress,
+    // Branch receipt confirmed (or beyond) / delivered / cancelled.
+    ShipmentStatus.atSourceBranch ||
+    ShipmentStatus.inTransit ||
     ShipmentStatus.delivered ||
-    ShipmentStatus.cancelled =>
-      CourierTaskState.done,
-    _ => inProgress ? CourierTaskState.inProgress : CourierTaskState.notDone,
+    ShipmentStatus.cancelled => CourierTaskState.done,
   };
 }
 
 /// Whether the backend still lists a shipment as one of the
-/// courier's current tasks (its `GET /courier/tasks` query only
-/// returns awaiting-pickup pickups and at-destination-branch /
-/// out-for-delivery deliveries — anything else has left the
-/// current list).
+/// courier's current tasks (its `GET /courier/tasks` query returns
+/// awaiting-pickup and to-source-branch pickups — the latter until
+/// the branch confirms receipt — plus at-destination-branch /
+/// out-for-delivery deliveries; anything else has left the list).
 bool isCurrentTaskStatus(ShipmentStatus status) => switch (status) {
   ShipmentStatus.awaitingPickup ||
+  ShipmentStatus.toSourceBranch ||
   ShipmentStatus.atDestinationBranch ||
   ShipmentStatus.outForDelivery => true,
   _ => false,

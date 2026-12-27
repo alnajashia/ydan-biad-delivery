@@ -115,9 +115,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
     if (_opening) return;
     _opening = true;
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ParcelsDetailsScreen(task: _task),
-      ),
+      MaterialPageRoute(builder: (_) => ParcelsDetailsScreen(task: _task)),
     );
     _opening = false;
   }
@@ -210,8 +208,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
             updatedTask = result.valueOrNull?.task.withFallbackFrom(task);
             // Keep the branch code on the cached task so
             // reopening the shipment shows it in the summary.
-            if (updatedTask != null &&
-                (branchCode?.isNotEmpty ?? false)) {
+            if (updatedTask != null && (branchCode?.isNotEmpty ?? false)) {
               updatedTask = DeliveryTask.fromJson({
                 ...updatedTask!.toJson(),
                 'branch_confirmation_code': branchCode,
@@ -220,7 +217,9 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
             if (updatedTask != null && mounted) {
               setState(() => _task = updatedTask!);
             }
-            await _store?.markCompleted(task.id);
+            // Custody, not done: «قيد الإنجاز» until the branch
+            // employee confirms receipt with this code.
+            await _store?.markInProgress(task.id);
             if (updatedTask != null) {
               await _store?.cacheTasks([updatedTask!]);
             }
@@ -237,7 +236,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
       ),
     );
     if (done == true && mounted) {
-      await _store?.markCompleted(task.id);
+      await _store?.markInProgress(task.id);
       if (updatedTask != null) {
         await _store?.cacheTasks([updatedTask!]);
       }
@@ -551,10 +550,7 @@ class _BranchCodeCard extends StatelessWidget {
                   color: context.secondaryTint,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.key_outlined,
-                  color: context.onSecondaryTint,
-                ),
+                child: Icon(Icons.key_outlined, color: context.onSecondaryTint),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

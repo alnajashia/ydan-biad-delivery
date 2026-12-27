@@ -84,7 +84,10 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         if (!mounted) return;
         setState(() {
           _live = page.items;
-          _merged = _store.mergedWith(page.items);
+          _merged = _store.mergedWith(
+            page.items,
+            liveIsComplete: page.total <= page.items.length,
+          );
           _loading = false;
         });
       },
@@ -101,11 +104,11 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
   /// (the backend sorts the list newest-first).
   DeliveryTask? get _currentTask {
     for (final t in _live) {
-      if (_store.isInProgress(t.id)) return t;
+      if (_store.stateOf(t) == CourierTaskState.inProgress) return t;
     }
     if (_live.isNotEmpty) return _live.first;
     for (final t in _merged) {
-      if (_store.isInProgress(t.id)) return t;
+      if (_store.stateOf(t) == CourierTaskState.inProgress) return t;
     }
     return null;
   }
