@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/di/injection.dart';
@@ -207,6 +208,15 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
             // the weighed copy cached for home/list keeps the
             // sender and route next to the new weight/price.
             updatedTask = result.valueOrNull?.task.withFallbackFrom(task);
+            // Keep the branch code on the cached task so
+            // reopening the shipment shows it in the summary.
+            if (updatedTask != null &&
+                (branchCode?.isNotEmpty ?? false)) {
+              updatedTask = DeliveryTask.fromJson({
+                ...updatedTask!.toJson(),
+                'branch_confirmation_code': branchCode,
+              });
+            }
             if (updatedTask != null && mounted) {
               setState(() => _task = updatedTask!);
             }
@@ -339,6 +349,10 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
               ),
               children: [
                 _SummaryCard(task: task),
+                if (task.isCollectedPickup) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _BranchCodeCard(task: task),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 _PartyCard(task: task),
                 const SizedBox(height: AppSpacing.lg),
@@ -382,7 +396,8 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                     ),
                   ),
                 ),
-                if (task.isPickup)
+                if (task.isPickup &&
+                    task.status == ShipmentStatus.awaitingPickup)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: InkWell(
@@ -485,7 +500,8 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                   DeliveryCard(child: Text(task.notes!)),
                 ],
                 const SizedBox(height: AppSpacing.xl),
-                if (task.isPickup)
+                if (task.isPickup &&
+                    task.status == ShipmentStatus.awaitingPickup)
                   AppButton(
                     label: l10n.startPickupMission,
                     height: 52,
@@ -506,6 +522,99 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                 ],
               ],
             ),
+    );
+  }
+}
+
+/// Summary-mode code card (Ahmed 2026-12-27): after pickup is
+/// confirmed, reopening the shipment shows this — the same
+/// customer code the courier gives the branch employee — big
+/// and copyable, instead of restarting the pickup stages.
+class _BranchCodeCard extends StatelessWidget {
+  const _BranchCodeCard({required this.task});
+
+  final DeliveryTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.textTheme;
+    final code = task.branchConfirmationCode;
+    return DeliveryCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: context.secondaryTint,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.key_outlined,
+                  color: context.onSecondaryTint,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'الرمز الذي تعطيه لموظف الفرع',
+                      style: theme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (code != null)
+                      Text(
+                        code,
+                        style: theme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2,
+                        ),
+                      )
+                    else
+                      Text(
+                        'الرمز غير متوفر الآن — حدّث الصفحة أو تحقق من الاتصال',
+                        style: theme.bodyMedium?.copyWith(
+                          color: context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (code != null)
+                IconButton(
+                  icon: const Icon(
+                    Icons.copy_outlined,
+                    color: AppColors.secondary,
+                  ),
+                  tooltip: 'نسخ الرمز',
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: code));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          const SnackBar(content: Text('تم نسخ الرمز')),
+                        );
+                    }
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'هذا هو نفس رمز العميل. اعطه لموظف الفرع عند تسليم الشحنة، '
+            'ولا حاجة لإعادة مراحل الاستلام — الشحنة في عهدتك الآن.',
+            style: theme.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

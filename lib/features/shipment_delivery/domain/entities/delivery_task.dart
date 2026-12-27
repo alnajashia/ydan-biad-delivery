@@ -135,6 +135,7 @@ class DeliveryTask {
     this.deliveryFeeRial,
     this.parcelsCount,
     this.notes,
+    this.branchConfirmationCode,
   });
 
   final int id;
@@ -196,6 +197,19 @@ class DeliveryTask {
   final int? parcelsCount;
   final String? notes;
 
+  /// The code the courier gives the branch employee — the SAME
+  /// customer pickup code. The backend sends it only to the
+  /// assigned pickup courier while the shipment is on its way
+  /// to the source branch, so reopening it shows the summary
+  /// with the code instead of restarting the pickup stages
+  /// (Ahmed 2026-12-27). Null before pickup / after receipt.
+  final String? branchConfirmationCode;
+
+  /// Pickup confirmed and heading to the source branch: the
+  /// details screen is a read-only summary, never the stages.
+  bool get isCollectedPickup =>
+      isPickup && status == ShipmentStatus.toSourceBranch;
+
   bool get isPickup => kind == CourierTaskKind.pickup;
 
   /// This task with any field it is missing filled from [other] —
@@ -236,6 +250,12 @@ class DeliveryTask {
       parcels: parcels.isNotEmpty ? parcels : other.parcels,
       parcelsCount: parcelsCount ?? other.parcelsCount,
       notes: pick(notes, other.notes),
+      // The verify-pickup response shipment may not carry the
+      // code (it rides beside it); keep the known one only
+      // while still heading to the branch.
+      branchConfirmationCode: status == ShipmentStatus.toSourceBranch
+          ? pick(branchConfirmationCode, other.branchConfirmationCode)
+          : null,
     );
   }
 
@@ -315,6 +335,7 @@ class DeliveryTask {
     'parcels': [for (final p in parcels) p.toJson()],
     'parcels_count': parcelsCount ?? parcels.length,
     'notes': notes,
+    'branch_confirmation_code': branchConfirmationCode,
   };
 
   /// «صنعاء - تعز» style route from the two branch names. Before
@@ -542,6 +563,10 @@ class DeliveryTask {
       parcels: parcels,
       parcelsCount: (json['parcels_count'] as num?)?.toInt(),
       notes: json['notes']?.toString(),
+      branchConfirmationCode: () {
+        final code = json['branch_confirmation_code']?.toString().trim();
+        return (code == null || code.isEmpty) ? null : code;
+      }(),
     );
   }
 }
