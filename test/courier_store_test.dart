@@ -34,10 +34,45 @@ void main() {
       );
     });
 
-    test('collected / delivered / cancelled is done', () {
+    test('collected pickup is in progress until branch receipt', () {
+      // In the courier's custody on the way to the branch: never
+      // «منجزة», even with the old local completed flag set.
       expect(
         courierTaskStateFor(ShipmentStatus.toSourceBranch),
+        CourierTaskState.inProgress,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.toSourceBranch, completed: true),
+        CourierTaskState.inProgress,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.awaitingPickup, completed: true),
+        CourierTaskState.notDone,
+      );
+      // Branch receipt confirmed: status moved on, or the task
+      // left the courier's live list after custody.
+      expect(
+        courierTaskStateFor(ShipmentStatus.atSourceBranch),
         CourierTaskState.done,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.inTransit),
+        CourierTaskState.done,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.toSourceBranch, leftLiveList: true),
+        CourierTaskState.done,
+      );
+    });
+
+    test('delivery is done only when delivered', () {
+      expect(
+        courierTaskStateFor(ShipmentStatus.outForDelivery),
+        CourierTaskState.inProgress,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.outForDelivery, completed: true),
+        CourierTaskState.inProgress,
       );
       expect(
         courierTaskStateFor(ShipmentStatus.delivered),
@@ -47,8 +82,13 @@ void main() {
         courierTaskStateFor(ShipmentStatus.cancelled),
         CourierTaskState.done,
       );
+      // Local completion counts only once the task left the list.
       expect(
-        courierTaskStateFor(ShipmentStatus.awaitingPickup, completed: true),
+        courierTaskStateFor(
+          ShipmentStatus.outForDelivery,
+          completed: true,
+          leftLiveList: true,
+        ),
         CourierTaskState.done,
       );
     });
@@ -57,7 +97,7 @@ void main() {
       expect(isCurrentTaskStatus(ShipmentStatus.awaitingPickup), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.atDestinationBranch), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.outForDelivery), isTrue);
-      expect(isCurrentTaskStatus(ShipmentStatus.toSourceBranch), isFalse);
+      expect(isCurrentTaskStatus(ShipmentStatus.toSourceBranch), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.atSourceBranch), isFalse);
       expect(isCurrentTaskStatus(ShipmentStatus.onHold), isFalse);
       expect(isCurrentTaskStatus(ShipmentStatus.delivered), isFalse);
@@ -135,7 +175,35 @@ void main() {
       await store.markCompleted(task.id);
       expect(store.isInProgress(task.id), isFalse);
       expect(store.isCompleted(task.id), isTrue);
-      expect(store.stateOf(task), CourierTaskState.done);
+      // Still awaiting pickup on the server: the local flag alone
+      // never makes a live task «منجزة».
+      expect(store.stateOf(task), CourierTaskState.notDone);
+    });
+
+    test('custody heals the old completed flag; leaving the live '
+        'list after custody is done', () async {
+      final store = await testTaskStore();
+      final custody = weighedPickupTask();
+      // Older version marked it completed at pickup confirmation.
+      await store.markCompleted(custody.id);
+      await store.cacheTasks([custody]);
+      expect(store.isCompleted(custody.id), isFalse);
+      expect(store.isInProgress(custody.id), isTrue);
+      expect(store.stateOf(custody), CourierTaskState.inProgress);
+
+      // Still listed by the backend: in progress, counts as such.
+      var merged = store.mergedWith([custody]);
+      expect(
+        merged.where((t) => store.stateOf(t) == CourierTaskState.done),
+        isEmpty,
+      );
+      expect(store.stateOf(custody), CourierTaskState.inProgress);
+
+      // Branch confirmed receipt: it leaves the live list, and
+      // only then is the pickup leg done (home count included).
+      merged = store.mergedWith(const []);
+      expect(merged, hasLength(1));
+      expect(store.stateOf(merged.single), CourierTaskState.done);
     });
 
     test('cached tasks round-trip and merge without duplicates', () async {

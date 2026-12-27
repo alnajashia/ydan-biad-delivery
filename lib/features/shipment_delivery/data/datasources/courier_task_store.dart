@@ -13,8 +13,9 @@ import '../../domain/entities/delivery_task.dart';
 /// things live here:
 ///
 /// * favorites — the courier's starred tasks;
-/// * progress — tasks the courier started («قيد الإنجاز») and tasks
-///   they completed («منجزة», by a successful verification);
+/// * progress — tasks the courier started («قيد الإنجاز», including
+///   a collected pickup still in his custody until the branch
+///   confirms receipt) and tasks they completed («منجزة»);
 /// * cached tasks — the last-seen copy of every task, so the
 ///   assigned-tasks tab can still list past tasks after they leave
 ///   the backend's current list. Cached copies come only from real
@@ -31,6 +32,12 @@ class CourierTaskStore {
   Set<int> _completed = {};
   List<DeliveryTask> _cached = [];
   bool _loaded = false;
+
+  /// Ids the backend's live list returned on the last merge; null
+  /// until the first successful fetch this session. A custody task
+  /// (`to_source_branch`) absent from it has been received by the
+  /// branch, so its pickup leg is done.
+  Set<int>? _liveIds;
   final Set<int> _togglingFavorite = {};
 
   Set<int> get favorites => Set.unmodifiable(_favorites);
@@ -48,6 +55,7 @@ class CourierTaskStore {
     task.status,
     inProgress: isInProgress(task.id),
     completed: isCompleted(task.id),
+    leftLiveList: _liveIds != null && !_liveIds!.contains(task.id),
   );
 
   /// Current tasks first: anything the backend still lists, plus
@@ -59,7 +67,13 @@ class CourierTaskStore {
   /// for a shipment the courier already weighed and the system
   /// already priced. The weighed copy is kept, filled with any
   /// field only the live copy carries.
-  List<DeliveryTask> mergedWith(List<DeliveryTask> live) {
+  List<DeliveryTask> mergedWith(
+    List<DeliveryTask> live, {
+    bool liveIsComplete = true,
+  }) {
+    // Only a complete live list proves a custody task left it
+    // (branch receipt); a first page of many proves nothing.
+    _liveIds = liveIsComplete ? {for (final t in live) t.id} : null;
     final cachedById = {for (final t in _cached) t.id: t};
     final mergedLive = [
       for (final t in live)
@@ -104,6 +118,10 @@ class CourierTaskStore {
     _completed = _readIds(StorageKeys.courierCompleted);
     _cached = _readCachedTasks();
     _loaded = true;
+    // Heal state written by older versions: a collected pickup was
+    // marked completed at pickup confirmation, but it is in the
+    // courier's custody («قيد الإنجاز») until branch receipt.
+    await _healCustody(_cached);
   }
 
   Future<void> toggleFavorite(int id) async {
@@ -123,18 +141,14 @@ class CourierTaskStore {
 
   Future<void> markInProgress(int id) async {
     await load();
-    if (_completed.contains(id)) return;
+    // Starting (or confirming custody of) a task means it is not
+    // done, whatever an older version recorded.
+    _completed.remove(id);
     _inProgress.add(id);
-    await _cache.setString(
-      StorageKeys.courierInProgress,
-      jsonEncode(_inProgress.toList()),
-    );
+    await _persistProgress();
   }
 
-  Future<void> markCompleted(int id) async {
-    await load();
-    _inProgress.remove(id);
-    _completed.add(id);
+  Future<void> _persistProgress() async {
     await _cache.setString(
       StorageKeys.courierInProgress,
       jsonEncode(_inProgress.toList()),
@@ -143,6 +157,25 @@ class CourierTaskStore {
       StorageKeys.courierCompleted,
       jsonEncode(_completed.toList()),
     );
+  }
+
+  /// A task in the courier's custody (`to_source_branch`) is in
+  /// progress, never completed, until the branch confirms receipt.
+  Future<void> _healCustody(List<DeliveryTask> tasks) async {
+    var changed = false;
+    for (final t in tasks) {
+      if (t.status != ShipmentStatus.toSourceBranch) continue;
+      if (_completed.remove(t.id)) changed = true;
+      if (_inProgress.add(t.id)) changed = true;
+    }
+    if (changed) await _persistProgress();
+  }
+
+  Future<void> markCompleted(int id) async {
+    await load();
+    _inProgress.remove(id);
+    _completed.add(id);
+    await _persistProgress();
   }
 
   /// Merges freshly fetched tasks into the cache and persists the
@@ -162,9 +195,9 @@ class CourierTaskStore {
           ? existing.withFallbackFrom(t)
           : t.withFallbackFrom(existing);
     }
-    final all = byId.values.toList()
-      ..sort((a, b) => b.id.compareTo(a.id));
+    final all = byId.values.toList()..sort((a, b) => b.id.compareTo(a.id));
     _cached = all.take(maxCachedTasks).toList();
+    await _healCustody(_cached);
     await _cache.setString(
       StorageKeys.courierCachedTasks,
       jsonEncode([for (final t in _cached) t.toJson()]),
@@ -191,10 +224,7 @@ class CourierTaskStore {
       if (decoded is List) {
         return decoded
             .whereType<Map>()
-            .map(
-              (e) =>
-                  DeliveryTask.fromJson(Map<String, dynamic>.from(e)),
-            )
+            .map((e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)))
             .toList();
       }
     } catch (_) {}

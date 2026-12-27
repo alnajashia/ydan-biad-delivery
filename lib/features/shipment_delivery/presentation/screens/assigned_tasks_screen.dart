@@ -77,7 +77,10 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
         if (!mounted) return;
         setState(() {
           _live = page.items;
-          _merged = _store.mergedWith(page.items);
+          _merged = _store.mergedWith(
+            page.items,
+            liveIsComplete: page.total <= page.items.length,
+          );
           _loading = false;
         });
       },
@@ -93,7 +96,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
             .where(
               (t) =>
                   (liveIds.contains(t.id) && isCurrentTaskStatus(t.status)) ||
-                  _store.isInProgress(t.id),
+                  _store.stateOf(t) == CourierTaskState.inProgress,
             )
             .toList(),
       AssignedTasksFilter.notDone =>

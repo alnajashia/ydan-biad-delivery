@@ -32,8 +32,7 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final CourierRepository _repository =
       widget.repository ?? sl<CourierRepository>();
-  late final CourierTaskStore _store =
-      widget.store ?? sl<CourierTaskStore>();
+  late final CourierTaskStore _store = widget.store ?? sl<CourierTaskStore>();
 
   bool _loading = true;
   bool _opening = false;
@@ -64,7 +63,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         await _store.cacheTasks(page.items);
         if (!mounted) return;
         setState(() {
-          _items = _favoriteTasks(_store.mergedWith(page.items));
+          _items = _favoriteTasks(
+            _store.mergedWith(
+              page.items,
+              liveIsComplete: page.total <= page.items.length,
+            ),
+          );
           _loading = false;
         });
       },
@@ -94,10 +98,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.favoritesTitle),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text(l10n.favoritesTitle), centerTitle: true),
       body: _loading
           ? const AppLoading()
           : _error != null && _items.isEmpty
@@ -126,9 +127,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   task: _items[index],
                   store: _store,
                   onTap: () => _openTask(_items[index]),
-                  onFavoriteChanged: () => setState(
-                    () => _items = _favoriteTasks(_items),
-                  ),
+                  onFavoriteChanged: () =>
+                      setState(() => _items = _favoriteTasks(_items)),
                 ),
               ),
             ),
