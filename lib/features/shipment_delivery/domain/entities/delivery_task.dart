@@ -197,6 +197,7 @@ class DeliveryTask {
     this.senderBranchName,
     this.receiverBranchName,
     this.deliveryFeeRial,
+    this.homeDeliveryPrepaidBySender = false,
     this.parcelsCount,
     this.notes,
     this.branchConfirmationCode,
@@ -249,8 +250,15 @@ class DeliveryTask {
   /// the shipment price.
   final int? shipmentPriceRial;
 
-  /// Home-delivery fee (﷼) when one was charged, from `delivery_fee`.
+  /// «رسوم التوصيل إلى المنزل» (﷼) from `home_delivery_fee`
+  /// (district price, else city price — Ahmed, 2026-12-28);
+  /// null until home delivery is requested/priced.
   final int? deliveryFeeRial;
+
+  /// Sender prepaid the fee at creation/edit: the recipient
+  /// pays 0 on delivery («مدفوعة من المرسل»); otherwise the
+  /// recipient pays [deliveryFeeRial] himself.
+  final bool homeDeliveryPrepaidBySender;
 
   /// Total actual weight (kg) from `total_weight`, or null while
   /// the shipment has not been weighed («لم يوزن بعد»).
@@ -316,6 +324,8 @@ class DeliveryTask {
       totalPriceRial: totalPriceRial ?? other.totalPriceRial,
       shipmentPriceRial: shipmentPriceRial ?? other.shipmentPriceRial,
       deliveryFeeRial: deliveryFeeRial ?? other.deliveryFeeRial,
+      homeDeliveryPrepaidBySender:
+          homeDeliveryPrepaidBySender || other.homeDeliveryPrepaidBySender,
       totalWeightKg: totalWeightKg ?? other.totalWeightKg,
       parcels: _mergedParcels(parcels, other.parcels),
       parcelsCount: parcelsCount ?? other.parcelsCount,
@@ -469,6 +479,8 @@ class DeliveryTask {
     'total_price': totalPriceRial,
     'shipment_price': shipmentPriceRial,
     'delivery_fee': deliveryFeeRial,
+    'home_delivery_fee': deliveryFeeRial,
+    'home_delivery_prepaid_by_sender': homeDeliveryPrepaidBySender,
     'total_weight': totalWeightKg,
     'parcels': [for (final p in parcels) p.toJson()],
     // Never an invented 0: unknown count stays null in the cache.
@@ -515,6 +527,22 @@ class DeliveryTask {
       return l10n.priceNotCalculatedYet;
     }
     return l10n.rialValue(_groupThousands(price));
+  }
+
+  /// «رسوم التوصيل إلى المنزل» with its payer, for the task
+  /// details: amount + «مدفوعة من المرسل» when the sender
+  /// prepaid, else amount + «يدفعها المستلم عند الاستلام».
+  /// Null while no fee is known and nothing was prepaid — the
+  /// row then stays hidden instead of inventing 0/«مجاني».
+  String? get homeDeliveryFeePayerLabel {
+    final fee = deliveryFeeRial;
+    if (homeDeliveryPrepaidBySender) {
+      return fee != null && fee > 0
+          ? '${_groupThousands(fee)} ريال — مدفوعة من المرسل'
+          : 'مدفوعة من المرسل';
+    }
+    if (fee == null || fee <= 0) return null;
+    return '${_groupThousands(fee)} ريال — يدفعها المستلم عند الاستلام';
   }
 
   /// Final price — null («لم يحسب بعد») only when no positive
@@ -717,11 +745,16 @@ class DeliveryTask {
         json['shipment_price'] ?? json['shipping_price'],
       ),
       deliveryFeeRial: _nonNegativeRial(
-        json['delivery_price'] ??
+        json['home_delivery_fee'] ??
             json['delivery_fee'] ??
-            json['home_delivery_fee'] ??
+            json['delivery_price'] ??
             json['delivery_charge'],
       ),
+      homeDeliveryPrepaidBySender:
+          json['home_delivery_prepaid_by_sender'] == true ||
+          json['home_delivery_paid_by_sender'] == true ||
+          json['delivery_fee_prepaid_by_sender'] == true ||
+          json['home_delivery_prepaid'] == true,
       totalWeightKg: totalWeight,
       parcels: parcels,
       parcelsCount: parseBackendInt(

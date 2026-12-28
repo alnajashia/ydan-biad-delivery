@@ -49,7 +49,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('سعر الشحنة'), findsOneWidget);
-      expect(find.text('سعر التوصيل'), findsOneWidget);
+      expect(find.text('رسوم التوصيل إلى المنزل'), findsOneWidget);
       expect(find.text('الإجمالي'), findsOneWidget);
       expect(find.text('لم يحسب بعد'), findsNWidgets(2));
       expect(find.textContaining('0 ريال'), findsNothing);
@@ -71,7 +71,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('YB-12526'), findsOneWidget);
       expect(find.text('2,000 ريال'), findsOneWidget);
-      expect(find.text('500 ريال'), findsOneWidget);
+      expect(find.text('500 ريال — يدفعها المستلم عند الاستلام'), findsOneWidget);
       expect(find.text('2,500 ريال'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_forward), findsNothing);
     });
