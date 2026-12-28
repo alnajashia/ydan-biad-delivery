@@ -30,7 +30,7 @@ class TransferTripCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'رحلة نقل بين فرعين ${trip.tripNumber}',
+                    'رحلة نقل بين فرعين ${trip.displayTripNumber}',
                     style: theme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),

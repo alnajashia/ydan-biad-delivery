@@ -266,7 +266,9 @@ class PriceBreakdownCard extends StatelessWidget {
           _PriceRow(
             label: 'رسوم التوصيل إلى المنزل',
             value: breakdown.homeDeliveryPrepaidBySender
-                ? (breakdown.deliveryPriceRial ?? 0) > 0
+                ? (breakdown.homeDeliveryPrepaidFeeRial ?? 0) > 0
+                      ? '${formatRial(breakdown.homeDeliveryPrepaidFeeRial!)} ريال — مدفوعة من المرسل'
+                      : (breakdown.deliveryPriceRial ?? 0) > 0
                       ? '${formatRial(breakdown.deliveryPriceRial!)} ريال — مدفوعة من المرسل'
                       : 'مدفوعة من المرسل'
                 : (breakdown.deliveryPriceRial ?? 0) > 0

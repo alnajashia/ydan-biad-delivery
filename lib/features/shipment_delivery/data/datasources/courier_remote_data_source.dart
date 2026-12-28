@@ -14,9 +14,41 @@ class CourierRemoteDataSource {
   const CourierRemoteDataSource(this._client);
   final ApiClient _client;
 
-  /// GET /courier/tasks — one page of my tasks plus the per-kind
-  /// counters (`counts: {all, pickup, delivery}`).
+  /// GET /courier/tasks — ALL pages of my tasks plus the
+  /// per-kind counters (`counts: {all, pickup, delivery}`).
+  /// The backend paginates (15 by default); fetching one page
+  /// silently hid tasks/trips beyond it and understated the
+  /// home counts, so every page is merged here.
   Future<CourierTaskPage> tasks({
+    CourierTaskKind? kind,
+    ShipmentStatus? status,
+    int page = 1,
+  }) async {
+    final first = await _tasksPage(kind: kind, status: status, page: page);
+    if (!first.hasMore) return first;
+    final items = [...first.items];
+    final trips = [...first.transferTrips];
+    var current = first;
+    while (current.hasMore) {
+      current = await _tasksPage(
+        kind: kind,
+        status: status,
+        page: current.currentPage + 1,
+      );
+      items.addAll(current.items);
+      trips.addAll(current.transferTrips);
+    }
+    return CourierTaskPage(
+      items: items,
+      transferTrips: trips,
+      counts: first.counts,
+      currentPage: current.currentPage,
+      lastPage: current.lastPage,
+      total: first.total,
+    );
+  }
+
+  Future<CourierTaskPage> _tasksPage({
     CourierTaskKind? kind,
     ShipmentStatus? status,
     int page = 1,
@@ -25,6 +57,7 @@ class CourierRemoteDataSource {
       ApiEndpoints.courierTasks,
       queryParameters: {
         'page': page,
+        'per_page': 100,
         if (kind != null) 'kind': kind.value,
         if (status != null) 'status': status.value,
       },

@@ -11,6 +11,7 @@ class DeliveryParcel {
   const DeliveryParcel({
     required this.id,
     required this.typeCode,
+    this.typeName,
     required this.description,
     required this.itemCount,
     required this.weightKg,
@@ -24,6 +25,10 @@ class DeliveryParcel {
 
   /// Backend `type_code` (documents, electronics, clothes, …).
   final String typeCode;
+
+  /// Live catalog name for a custom type, when the backend
+  /// sends one — a custom type must not collapse to «أخرى».
+  final String? typeName;
   final String description;
   final int itemCount;
 
@@ -45,6 +50,7 @@ class DeliveryParcel {
     return DeliveryParcel(
       id: id,
       typeCode: typeCode,
+      typeName: typeName ?? other.typeName,
       description: description.isNotEmpty ? description : other.description,
       itemCount: itemCount,
       weightKg: weightKg ?? other.weightKg,
@@ -70,6 +76,7 @@ class DeliveryParcel {
   Map<String, dynamic> toJson() => {
     'id': id,
     'type_code': typeCode,
+    'type_name': typeName,
     'description': description,
     'item_count': itemCount,
     'weight': weightKg,
@@ -81,7 +88,10 @@ class DeliveryParcel {
 
   /// Arabic display label for [typeCode] — the flow screens shipped
   /// with inline Arabic and keep using this getter.
-  String get typeLabel => switch (typeCode) {
+  String get typeLabel =>
+      (typeName?.trim().isNotEmpty ?? false) ? typeName!.trim() : _typeLabel;
+
+  String get _typeLabel => switch (typeCode) {
     'documents' => 'مستندات',
     'electronics' => 'إلكترونيات',
     'clothes' => 'ملابس',
@@ -96,7 +106,12 @@ class DeliveryParcel {
   };
 
   /// Localized display label for [typeCode] (gen-l10n screens).
-  String typeLabelFor(AppLocalizations l10n) => switch (typeCode) {
+  String typeLabelFor(AppLocalizations l10n) =>
+      (typeName?.trim().isNotEmpty ?? false)
+      ? typeName!.trim()
+      : _typeLabelFor(l10n);
+
+  String _typeLabelFor(AppLocalizations l10n) => switch (typeCode) {
     'documents' => l10n.parcelTypeDocuments,
     'parcel' => l10n.parcelTypeParcel,
     'electronics' => l10n.parcelTypeElectronics,
@@ -117,6 +132,11 @@ class DeliveryParcel {
           (json['type_code'] ?? json['type'] ?? json['parcel_type'])
               ?.toString() ??
           'other',
+      typeName:
+          (json['type_name'] ??
+                  json['type_name_ar'] ??
+                  json['parcel_type_name'])
+              ?.toString(),
       description: json['description']?.toString() ?? '',
       itemCount:
           parseBackendInt(
@@ -197,6 +217,7 @@ class DeliveryTask {
     this.senderBranchName,
     this.receiverBranchName,
     this.deliveryFeeRial,
+    this.homeDeliveryPrepaidFeeRial,
     this.homeDeliveryPrepaidBySender = false,
     this.parcelsCount,
     this.notes,
@@ -254,6 +275,10 @@ class DeliveryTask {
   /// (district price, else city price — Ahmed, 2026-12-28);
   /// null until home delivery is requested/priced.
   final int? deliveryFeeRial;
+
+  /// Amount the sender prepaid (included in [totalPriceRial]);
+  /// null until weighed/priced.
+  final int? homeDeliveryPrepaidFeeRial;
 
   /// Sender prepaid the fee at creation/edit: the recipient
   /// pays 0 on delivery («مدفوعة من المرسل»); otherwise the
@@ -324,6 +349,8 @@ class DeliveryTask {
       totalPriceRial: totalPriceRial ?? other.totalPriceRial,
       shipmentPriceRial: shipmentPriceRial ?? other.shipmentPriceRial,
       deliveryFeeRial: deliveryFeeRial ?? other.deliveryFeeRial,
+      homeDeliveryPrepaidFeeRial:
+          homeDeliveryPrepaidFeeRial ?? other.homeDeliveryPrepaidFeeRial,
       homeDeliveryPrepaidBySender:
           homeDeliveryPrepaidBySender || other.homeDeliveryPrepaidBySender,
       totalWeightKg: totalWeightKg ?? other.totalWeightKg,
@@ -480,6 +507,7 @@ class DeliveryTask {
     'shipment_price': shipmentPriceRial,
     'delivery_fee': deliveryFeeRial,
     'home_delivery_fee': deliveryFeeRial,
+    'home_delivery_prepaid_fee': homeDeliveryPrepaidFeeRial,
     'home_delivery_prepaid_by_sender': homeDeliveryPrepaidBySender,
     'total_weight': totalWeightKg,
     'parcels': [for (final p in parcels) p.toJson()],
@@ -537,8 +565,10 @@ class DeliveryTask {
   String? get homeDeliveryFeePayerLabel {
     final fee = deliveryFeeRial;
     if (homeDeliveryPrepaidBySender) {
-      return fee != null && fee > 0
-          ? '${_groupThousands(fee)} ريال — مدفوعة من المرسل'
+      final prepaid = homeDeliveryPrepaidFeeRial;
+      final amount = prepaid != null && prepaid > 0 ? prepaid : fee;
+      return amount != null && amount > 0
+          ? '${_groupThousands(amount)} ريال — مدفوعة من المرسل'
           : 'مدفوعة من المرسل';
     }
     if (fee == null || fee <= 0) return null;
@@ -750,14 +780,19 @@ class DeliveryTask {
             json['delivery_price'] ??
             json['delivery_charge'],
       ),
+      homeDeliveryPrepaidFeeRial: _positiveRial(
+        json['home_delivery_prepaid_fee'],
+      ),
       homeDeliveryPrepaidBySender:
           json['home_delivery_prepaid_by_sender'] == true ||
+          json['sender_pays_home_delivery'] == true ||
           json['home_delivery_paid_by_sender'] == true ||
           json['delivery_fee_prepaid_by_sender'] == true ||
           json['home_delivery_prepaid'] == true,
       totalWeightKg: totalWeight,
       parcels: parcels,
-      parcelsCount: parseBackendInt(
+      // Zero is unknown, never a fabricated «0 طرد».
+      parcelsCount: _positiveCount(
         json['parcels_count'] ?? json['parcel_count'] ?? json['parcelsCount'],
       ),
       notes: json['notes']?.toString(),
@@ -859,6 +894,11 @@ int? _asRial(Object? value) => _asDouble(value)?.round();
 int? _positiveRial(Object? value) {
   final rial = _asRial(value);
   return rial == null || rial <= 0 ? null : rial;
+}
+
+int? _positiveCount(Object? value) {
+  final count = parseBackendInt(value);
+  return count == null || count <= 0 ? null : count;
 }
 
 int? _nonNegativeRial(Object? value) {
