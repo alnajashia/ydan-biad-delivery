@@ -1,5 +1,8 @@
 import '../../../../core/constants/app_enums.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'branch_transfer_trip_task.dart';
+
+export 'branch_transfer_trip_task.dart';
 
 /// One parcel inside a courier task, parsed from the backend's
 /// `ParcelResource` (`GET /courier/tasks/{id}` → `shipment.parcels`).
@@ -590,6 +593,7 @@ class PickupVerificationResult {
 class CourierTaskPage {
   const CourierTaskPage({
     required this.items,
+    this.transferTrips = const [],
     required this.counts,
     required this.currentPage,
     required this.lastPage,
@@ -597,6 +601,10 @@ class CourierTaskPage {
   });
 
   final List<DeliveryTask> items;
+
+  /// Branch-to-branch transfer trips (kind=branch_transfer_trip)
+  /// riding in the same list — never parsed as shipments.
+  final List<BranchTransferTripTask> transferTrips;
   final Map<String, int> counts;
   final int currentPage;
   final int lastPage;

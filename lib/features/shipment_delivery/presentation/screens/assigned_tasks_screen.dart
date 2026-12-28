@@ -13,7 +13,9 @@ import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
 import '../widgets/task_card.dart';
+import '../widgets/transfer_trip_card.dart';
 import 'delivery_task_details_screen.dart';
+import 'transfer_trip_details_screen.dart';
 
 /// The filter set of the assigned-tasks tab — the same shape as the
 /// customer app's shipment-history filters (an «all» tab plus one tab
@@ -52,6 +54,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   String? _error;
   List<DeliveryTask> _live = [];
   List<DeliveryTask> _merged = [];
+  List<BranchTransferTripTask> _transferTrips = [];
 
   @override
   void initState() {
@@ -77,6 +80,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
         if (!mounted) return;
         setState(() {
           _live = page.items;
+          _transferTrips = page.transferTrips;
           _merged = _store.mergedWith(
             page.items,
             liveIsComplete: page.total <= page.items.length,
@@ -114,10 +118,27 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     };
   }
 
+  List<BranchTransferTripTask> get _filteredTrips => switch (_filter) {
+    AssignedTasksFilter.all || AssignedTasksFilter.current => _transferTrips,
+    AssignedTasksFilter.notDone =>
+      _transferTrips.where((t) => !t.isInProgress).toList(),
+    AssignedTasksFilter.inProgress =>
+      _transferTrips.where((t) => t.isInProgress).toList(),
+    AssignedTasksFilter.done => const [],
+  };
+
+  int _tripCount(AssignedTasksFilter filter) {
+    final saved = _filter;
+    _filter = filter;
+    final count = _filteredTrips.length;
+    _filter = saved;
+    return count;
+  }
+
   int _count(AssignedTasksFilter filter) {
     final saved = _filter;
     _filter = filter;
-    final count = _filtered.length;
+    final count = _filtered.length + _tripCount(filter);
     _filter = saved;
     return count;
   }
@@ -138,10 +159,21 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     if (mounted) _load();
   }
 
+  Future<void> _openTrip(BranchTransferTripTask trip) async {
+    if (_opening) return;
+    _opening = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => TransferTripDetailsScreen(trip: trip)),
+    );
+    _opening = false;
+    if (mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final items = _filtered;
+    final trips = _filteredTrips;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.assignedTasksTitle), centerTitle: true),
       body: Column(
@@ -186,7 +218,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
                 ? const AppLoading()
                 : _error != null
                 ? AppErrorView(message: _error!, onRetry: _load)
-                : items.isEmpty
+                : items.isEmpty && trips.isEmpty
                 ? RefreshIndicator(
                     onRefresh: _load,
                     child: ListView(
@@ -203,15 +235,21 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
                     onRefresh: _load,
                     child: ListView.separated(
                       padding: const EdgeInsets.all(AppSpacing.lg),
-                      itemCount: items.length,
+                      itemCount: trips.length + items.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, index) => TaskCard(
-                        task: items[index],
-                        store: _store,
-                        onTap: () => _openTask(items[index]),
-                        onFavoriteChanged: () => setState(() {}),
-                      ),
+                      itemBuilder: (context, index) => index < trips.length
+                          ? TransferTripCard(
+                              trip: trips[index],
+                              onTap: () => _openTrip(trips[index]),
+                            )
+                          : TaskCard(
+                              task: items[index - trips.length],
+                              store: _store,
+                              onTap: () =>
+                                  _openTask(items[index - trips.length]),
+                              onFavoriteChanged: () => setState(() {}),
+                            ),
                     ),
                   ),
           ),

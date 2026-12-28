@@ -15,8 +15,10 @@ import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
 import '../widgets/delivery_chrome.dart';
 import '../widgets/task_card.dart';
+import '../widgets/transfer_trip_card.dart';
 import 'delivery_task_details_screen.dart';
 import 'favorites_screen.dart';
+import 'transfer_trip_details_screen.dart';
 
 /// The courier's home (برومبت الموصّل): task counts — total / done /
 /// remaining — plus the latest task the branch manager assigned that
@@ -58,6 +60,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
   String? _error;
   List<DeliveryTask> _live = [];
   List<DeliveryTask> _merged = [];
+  List<BranchTransferTripTask> _transferTrips = [];
 
   @override
   void initState() {
@@ -84,6 +87,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         if (!mounted) return;
         setState(() {
           _live = page.items;
+          _transferTrips = page.transferTrips;
           _merged = _store.mergedWith(
             page.items,
             liveIsComplete: page.total <= page.items.length,
@@ -94,7 +98,7 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
     );
   }
 
-  int get _remaining => _live.length;
+  int get _remaining => _live.length + _transferTrips.length;
   int get _done =>
       _merged.where((t) => _store.stateOf(t) == CourierTaskState.done).length;
   int get _total => _remaining + _done;
@@ -230,6 +234,24 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
                         ],
                       ),
                     ),
+                  for (final trip in _transferTrips) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    TransferTripCard(
+                      trip: trip,
+                      onTap: () async {
+                        if (_opening) return;
+                        _opening = true;
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                TransferTripDetailsScreen(trip: trip),
+                          ),
+                        );
+                        _opening = false;
+                        if (mounted) _load();
+                      },
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   InkWell(
                     borderRadius: AppRadius.borderLg,
