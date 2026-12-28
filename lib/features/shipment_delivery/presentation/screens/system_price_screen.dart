@@ -117,6 +117,7 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
                     ? task.deliveryFeeRial
                     : null,
                 totalRial: null,
+                homeDeliveryPrepaidBySender: task.homeDeliveryPrepaidBySender,
               )
             : calculatePriceBreakdown(task, widget.totalWeightKg));
     return DeliveryScaffold(
@@ -263,13 +264,14 @@ class PriceBreakdownCard extends StatelessWidget {
             value: rialOrPending(breakdown.shipmentPriceRial, 'لم يحسب بعد'),
           ),
           _PriceRow(
-            label: 'سعر التوصيل',
-            value: rialOrPending(
-              (breakdown.deliveryPriceRial ?? 0) > 0
-                  ? breakdown.deliveryPriceRial
-                  : null,
-              'لم يُطلب توصيل للمنزل بعد',
-            ),
+            label: 'رسوم التوصيل إلى المنزل',
+            value: breakdown.homeDeliveryPrepaidBySender
+                ? (breakdown.deliveryPriceRial ?? 0) > 0
+                      ? '${formatRial(breakdown.deliveryPriceRial!)} ريال — مدفوعة من المرسل'
+                      : 'مدفوعة من المرسل'
+                : (breakdown.deliveryPriceRial ?? 0) > 0
+                ? '${formatRial(breakdown.deliveryPriceRial!)} ريال — يدفعها المستلم عند الاستلام'
+                : 'لم يُطلب توصيل للمنزل بعد',
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(

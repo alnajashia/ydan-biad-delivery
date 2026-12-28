@@ -62,7 +62,7 @@ void main() {
     // 3,800 shipment price/total) — never 0, no sender branch yet.
     expect(find.text('سعر النظام'), findsOneWidget);
     expect(find.text('سعر الشحنة'), findsOneWidget);
-    expect(find.text('سعر التوصيل'), findsOneWidget);
+    expect(find.text('رسوم التوصيل إلى المنزل'), findsOneWidget);
     expect(repo.pricePreviewWeightKg, closeTo(6.8, 0.001));
     expect(find.text('3,400 ريال'), findsOneWidget);
     expect(find.text('400 ريال'), findsOneWidget);

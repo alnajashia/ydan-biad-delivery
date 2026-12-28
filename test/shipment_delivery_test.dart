@@ -104,7 +104,7 @@ void main() {
       wrapScreen(SystemPriceScreen(task: pickupTask(), totalWeightKg: 6.8)),
     );
     expect(find.text('سعر الشحنة'), findsOneWidget);
-    expect(find.text('سعر التوصيل'), findsOneWidget);
+    expect(find.text('رسوم التوصيل إلى المنزل'), findsOneWidget);
     expect(find.text('لم يحسب بعد'), findsNWidgets(2));
     expect(find.text('لم تُسلَّم بعد'), findsOneWidget);
     expect(find.text('4,500 ريال'), findsNothing);
@@ -134,9 +134,9 @@ void main() {
       wrapScreen(SystemPriceScreen(task: deliveryTask(), totalWeightKg: 1.2)),
     );
     expect(find.text('سعر الشحنة'), findsOneWidget);
-    expect(find.text('سعر التوصيل'), findsOneWidget);
+    expect(find.text('رسوم التوصيل إلى المنزل'), findsOneWidget);
     expect(find.text('2,000 ريال'), findsOneWidget);
-    expect(find.text('500 ريال'), findsOneWidget);
+    expect(find.text('500 ريال — يدفعها المستلم عند الاستلام'), findsOneWidget);
     expect(find.text('2,500 ريال'), findsOneWidget);
   });
 

@@ -720,6 +720,14 @@ class _SummaryCard extends StatelessWidget {
             label: l10n.totalLabel,
             value: task.totalPriceLabelFor(l10n),
           ),
+          // «رسوم التوصيل إلى المنزل» + payer: prepaid by the
+          // sender («مدفوعة من المرسل») or paid by the recipient
+          // on delivery. Hidden until a fee/prepayment exists.
+          if (task.homeDeliveryFeePayerLabel != null)
+            _InfoRow(
+              label: 'رسوم التوصيل إلى المنزل',
+              value: task.homeDeliveryFeePayerLabel!,
+            ),
         ],
       ),
     );
@@ -934,9 +942,13 @@ class _InfoRow extends StatelessWidget {
               color: context.colors.onSurfaceVariant,
             ),
           ),
-          Text(
-            value,
-            style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          const SizedBox(width: AppSpacing.md),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
