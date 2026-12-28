@@ -387,7 +387,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get receivedTitle => 'استلام الشحنة';
 
   @override
-  String get receiverBranchLabel => 'فرع الاستلام';
+  String get receiverBranchLabel => 'فرع التسليم';
 
   @override
   String get recipientLabel => 'المستلم';
@@ -411,7 +411,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا هو نفس رمز الاستلام الذي أعطاك إياه المرسل — أعطه لموظف الفرع عند تسليم الشحنة';
 
   @override
-  String get senderBranchLabel => 'فرع الإرسال';
+  String get senderBranchLabel => 'فرع الاستلام';
 
   @override
   String get shipmentNumber => 'رقم الشحنة';
@@ -447,22 +447,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusDelivered => 'تم التسليم';
 
   @override
-  String get statusAtDestinationBranch => 'في فرع الوجهة';
+  String get statusAtDestinationBranch => 'في فرع التسليم';
 
   @override
-  String get statusAtSourceBranch => 'في فرع الإرسال';
+  String get statusAtSourceBranch => 'في فرع الاستلام';
 
   @override
   String get statusCancelled => 'ملغاة';
 
   @override
-  String get statusInTransit => 'في الطريق إلى فرع الوجهة';
+  String get statusInTransit => 'في الطريق إلى فرع التسليم';
 
   @override
   String get statusOnHold => 'معلقة';
 
   @override
-  String get statusToSourceBranch => 'في طريقها إلى فرع الإرسال';
+  String get statusToSourceBranch => 'في طريقها إلى فرع الاستلام';
 
   @override
   String get statusLabel => 'الحالة';
@@ -612,5 +612,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get priceNotCalculatedYet => 'لم يحسب بعد';
 
   @override
-  String get notArrivedSenderBranchYet => 'لم تصل إلى فرع الإرسال بعد';
+  String get notArrivedSenderBranchYet => 'لم تُسلَّم بعد';
+
+  @override
+  String get receiverBranchUnknown => 'غير محدد بعد';
 }

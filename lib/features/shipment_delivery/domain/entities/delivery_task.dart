@@ -338,18 +338,19 @@ class DeliveryTask {
     'branch_confirmation_code': branchConfirmationCode,
   };
 
-  /// «صنعاء - تعز» style route from the two branch names. Before
-  /// branch receipt there is NO sender branch yet, so the route
-  /// starts with «لم تصل إلى فرع الإرسال بعد» instead of inventing
-  /// (or silently dropping) the sending side.
+  /// Labeled route, each branch named by its role so the two are
+  /// never confused: «فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم:
+  /// تعز المدينة». Before branch receipt there is NO pickup branch
+  /// yet — «لم تُسلَّم بعد» says so instead of inventing one, and
+  /// the delivery branch is never read as the pickup branch.
   String routeLabelFor(AppLocalizations l10n) {
     final from = senderBranchName ?? l10n.notArrivedSenderBranchYet;
-    final to = receiverBranchName ?? '';
-    if (to.isEmpty) return from;
-    return '$from - $to';
+    final to = receiverBranchName ?? l10n.receiverBranchUnknown;
+    return '${l10n.senderBranchLabel}: $from ← '
+        '${l10n.receiverBranchLabel}: $to';
   }
 
-  /// Sender branch name, or «لم تصل إلى فرع الإرسال بعد» while the
+  /// Pickup branch name, or «لم تُسلَّم بعد» while the
   /// shipment is still with the sender / on its way to the branch.
   /// Weighing at pickup never assigns a sender branch.
   String senderBranchLabelFor(AppLocalizations l10n) =>

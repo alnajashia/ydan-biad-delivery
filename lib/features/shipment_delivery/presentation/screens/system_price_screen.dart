@@ -22,7 +22,7 @@ import '../widgets/delivery_chrome.dart';
 /// shows 0: if the preview cannot be calculated the screen says
 /// «لم يحسب بعد» in plain Arabic with a retry, and the pickup can
 /// still continue. The sender branch likewise stays
-/// «لم تصل إلى فرع الإرسال بعد» until branch receipt; weighing
+/// «لم تُسلَّم بعد» until branch receipt; weighing
 /// never assigns it.
 class SystemPriceScreen extends StatefulWidget {
   const SystemPriceScreen({
@@ -186,8 +186,8 @@ class PriceBreakdownCard extends StatelessWidget {
       child: Column(
         children: [
           _PriceRow(
-            label: 'فرع الإرسال',
-            value: breakdown.senderBranchName ?? 'لم تصل إلى فرع الإرسال بعد',
+            label: 'فرع الاستلام',
+            value: breakdown.senderBranchName ?? 'لم تُسلَّم بعد',
           ),
           if (breakdown.receiverBranchName != null)
             _PriceRow(
@@ -205,7 +205,15 @@ class PriceBreakdownCard extends StatelessWidget {
               label: 'سعر الكيلو',
               value: '${formatRial(breakdown.pricePerKgRial!)} ريال',
             ),
-          if (breakdown.weightChargeRial != null)
+          if (breakdown.isFlatIntraCity &&
+              (breakdown.flatChargeRial ?? breakdown.weightChargeRial) !=
+                  null)
+            _PriceRow(
+              label: 'أجرة النقل داخل المدينة',
+              value:
+                  '${formatRial(breakdown.flatChargeRial ?? breakdown.weightChargeRial!)} ريال',
+            )
+          else if (breakdown.weightChargeRial != null)
             _PriceRow(
               label: 'أجرة الوزن',
               value: '${formatRial(breakdown.weightChargeRial!)} ريال',

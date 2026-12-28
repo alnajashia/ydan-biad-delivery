@@ -58,10 +58,10 @@ enum UserStatus {
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
   awaitingPickup('awaiting_pickup', 'بانتظار مندوب استلام الشحنة'),
-  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
-  atSourceBranch('at_source_branch', 'في فرع الإرسال'),
-  inTransit('in_transit', 'في الطريق إلى فرع الوجهة'),
-  atDestinationBranch('at_destination_branch', 'في فرع الوجهة'),
+  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الاستلام'),
+  atSourceBranch('at_source_branch', 'في فرع الاستلام'),
+  inTransit('in_transit', 'في الطريق إلى فرع التسليم'),
+  atDestinationBranch('at_destination_branch', 'في فرع التسليم'),
   outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
   delivered('delivered', 'تم التسليم'),
   cancelled('cancelled', 'ملغاة'),

@@ -334,7 +334,7 @@ abstract final class ErrorMessages {
       ),
       (
         'destination branch must differ',
-        'فرع الوجهة يجب أن يختلف عن فرع الانطلاق.',
+        'فرع التسليم يجب أن يختلف عن فرع الانطلاق.',
       ),
       ('must be a courier', 'المستخدم المُسند يجب أن يكون موصّلاً.'),
       ('must hold the driver role', 'المستخدم المُسند يجب أن يكون سائقاً.'),
@@ -358,7 +358,7 @@ abstract final class ErrorMessages {
       ),
       (
         'home delivery can only be requested once',
-        'لا يمكن طلب التوصيل إلى المنزل إلا بعد وصول الشحنة إلى فرع الوجهة.',
+        'لا يمكن طلب التوصيل إلى المنزل إلا بعد وصول الشحنة إلى فرع التسليم.',
       ),
       (
         'no active home delivery request',

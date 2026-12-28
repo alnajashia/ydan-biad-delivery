@@ -69,7 +69,7 @@ void main() {
     expect(find.text('3,800 ريال'), findsNWidgets(2));
     expect(find.text('لم يحسب بعد'), findsNothing);
     expect(find.text('0 ريال'), findsNothing);
-    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('لم تُسلَّم بعد'), findsOneWidget);
     await tester.tap(find.text('تأكيد'));
     await _pumpFrames(tester);
 
@@ -96,7 +96,7 @@ void main() {
     // Success shows the backend-calculated price, and the sender
     // branch is still pending (weighing never assigns it).
     expect(find.text('4,500 ريال'), findsWidgets);
-    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsWidgets);
+    expect(find.text('لم تُسلَّم بعد'), findsWidgets);
     await tester.drag(find.byType(ListView).last, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('1234'), findsOneWidget);
