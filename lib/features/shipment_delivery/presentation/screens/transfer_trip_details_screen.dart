@@ -35,7 +35,7 @@ class TransferTripDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  trip.tripNumber,
+                  trip.displayTripNumber,
                   style: theme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),

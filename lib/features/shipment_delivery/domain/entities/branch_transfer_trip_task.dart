@@ -63,6 +63,11 @@ class BranchTransferTripTask {
   final int? unweighedShipmentsCount;
   final DateTime? updatedAt;
 
+  /// Trip number for display — never the database id.
+  String get displayTripNumber => tripNumber.trim().isNotEmpty
+      ? tripNumber.trim()
+      : 'رقم الرحلة غير متوفر بعد';
+
   bool get isInProgress => status == 'in_progress';
   bool get isDone => status == 'completed';
   bool get isCancelled => status == 'cancelled';
@@ -363,7 +368,7 @@ class TransferTripShipment {
       recipientName: json['recipient_name']?.toString(),
       totalWeightKg: weight,
       parcelsCount:
-          parseBackendInt(
+          _positiveCount(
             json['parcels_count'] ??
                 json['parcel_count'] ??
                 json['parcelsCount'],
@@ -371,4 +376,9 @@ class TransferTripShipment {
           (parcels.isNotEmpty ? parcels.length : null),
     );
   }
+}
+
+int? _positiveCount(Object? value) {
+  final count = parseBackendInt(value);
+  return count == null || count <= 0 ? null : count;
 }

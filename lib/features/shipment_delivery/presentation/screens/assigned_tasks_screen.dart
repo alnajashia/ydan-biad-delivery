@@ -49,6 +49,44 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   late final CourierTaskStore _store = widget.store ?? sl<CourierTaskStore>();
 
   AssignedTasksFilter _filter = AssignedTasksFilter.current;
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _matchesTask(DeliveryTask t) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return [
+      t.trackingNumber,
+      t.recipientName,
+      t.recipientPhone,
+      t.senderName ?? '',
+      t.senderPhone ?? '',
+      t.pickupPerson ?? '',
+      t.senderBranchName ?? '',
+      t.receiverBranchName ?? '',
+      t.addressCity,
+      t.addressDetails,
+    ].any((v) => v.toLowerCase().contains(q));
+  }
+
+  bool _matchesTrip(BranchTransferTripTask t) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return [
+      t.tripNumber,
+      t.sourceBranchName,
+      t.destinationBranchName,
+      for (final s in t.shipments) s.trackingNumber,
+      for (final s in t.shipments) s.recipientName ?? '',
+    ].any((v) => v.toLowerCase().contains(q));
+  }
+
   bool _loading = true;
   bool _opening = false;
   String? _error;
@@ -102,7 +140,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
 
   List<DeliveryTask> get _filtered {
     final liveIds = {for (final t in _live) t.id};
-    return switch (_filter) {
+    final byFilter = switch (_filter) {
       AssignedTasksFilter.all => _merged,
       AssignedTasksFilter.current =>
         _merged
@@ -125,9 +163,13 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
             .where((t) => _store.stateOf(t) == CourierTaskState.done)
             .toList(),
     };
+    return byFilter.where(_matchesTask).toList();
   }
 
-  List<BranchTransferTripTask> get _filteredTrips => switch (_filter) {
+  List<BranchTransferTripTask> get _filteredTrips =>
+      _tripsByFilter.where(_matchesTrip).toList();
+
+  List<BranchTransferTripTask> get _tripsByFilter => switch (_filter) {
     AssignedTasksFilter.all => _transferTrips,
     AssignedTasksFilter.current =>
       _transferTrips.where((t) => t.isActive).toList(),
@@ -191,6 +233,32 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
       appBar: AppBar(title: Text(l10n.assignedTasksTitle), centerTitle: true),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              0,
+            ),
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف أو الفرع',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'مسح البحث',
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(
@@ -239,7 +307,9 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
                         const SizedBox(height: 120),
                         AppEmptyView(
                           lottieAsset: AppLottieAssets.onboardingDelivery,
-                          message: l10n.emptyAssignedTasks,
+                          message: _query.trim().isEmpty
+                              ? l10n.emptyAssignedTasks
+                              : 'لا توجد نتائج مطابقة لبحثك',
                         ),
                       ],
                     ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -38,6 +39,31 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   bool _opening = false;
   String? _error;
   List<DeliveryTask> _items = [];
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  List<DeliveryTask> get _visible {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _items;
+    return _items
+        .where(
+          (t) => [
+            t.trackingNumber,
+            t.recipientName,
+            t.recipientPhone,
+            t.senderName ?? '',
+            t.senderPhone ?? '',
+            t.receiverBranchName ?? '',
+          ].any((v) => v.toLowerCase().contains(q)),
+        )
+        .toList();
+  }
 
   @override
   void initState() {
@@ -100,39 +126,75 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.favoritesTitle), centerTitle: true),
-      body: _loading
-          ? const AppLoading()
-          : _error != null && _items.isEmpty
-          ? AppErrorView(message: _error!, onRetry: _load)
-          : _items.isEmpty
-          ? RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                children: [
-                  const SizedBox(height: 120),
-                  AppEmptyView(
-                    icon: Icons.star_border,
-                    message: l10n.favoritesEmpty,
-                  ),
-                ],
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              0,
+            ),
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'مسح البحث',
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
               ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.separated(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                itemCount: _items.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: AppSpacing.md),
-                itemBuilder: (context, index) => TaskCard(
-                  task: _items[index],
-                  store: _store,
-                  onTap: () => _openTask(_items[index]),
-                  onFavoriteChanged: () =>
-                      setState(() => _items = _favoriteTasks(_items)),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          Expanded(child: _buildBody(l10n)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(AppLocalizations l10n) {
+    final visible = _visible;
+    return _loading
+        ? const AppLoading()
+        : _error != null && _items.isEmpty
+        ? AppErrorView(message: _error!, onRetry: _load)
+        : visible.isEmpty
+        ? RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              children: [
+                const SizedBox(height: 120),
+                AppEmptyView(
+                  icon: Icons.star_border,
+                  message: _query.trim().isEmpty
+                      ? l10n.favoritesEmpty
+                      : 'لا توجد نتائج مطابقة لبحثك',
                 ),
+              ],
+            ),
+          )
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              itemCount: visible.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+              itemBuilder: (context, index) => TaskCard(
+                task: visible[index],
+                store: _store,
+                onTap: () => _openTask(visible[index]),
+                onFavoriteChanged: () =>
+                    setState(() => _items = _favoriteTasks(_items)),
               ),
             ),
-    );
+          );
   }
 }

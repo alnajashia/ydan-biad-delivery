@@ -31,6 +31,7 @@ class ShipmentPriceBreakdown {
     this.pickupFeeRial,
     this.pricingMode,
     this.flatChargeRial,
+    this.homeDeliveryPrepaidFeeRial,
     this.homeDeliveryPrepaidBySender = false,
   });
 
@@ -72,6 +73,10 @@ class ShipmentPriceBreakdown {
   /// Sender prepaid «رسوم التوصيل إلى المنزل»: recipient pays
   /// 0 («مدفوعة من المرسل»); else he pays [deliveryPriceRial].
   final bool homeDeliveryPrepaidBySender;
+
+  /// Prepaid amount already included in [shipmentPriceRial] —
+  /// shown in the fee row, never added again to the total.
+  final int? homeDeliveryPrepaidFeeRial;
 
   bool get isFlatIntraCity => pricingMode == 'flat_intra_city';
 
@@ -118,6 +123,7 @@ ShipmentPriceBreakdown calculatePriceBreakdown(
     totalRial: shipmentPrice == null
         ? null
         : shipmentPrice + (deliveryPrice ?? 0),
+    homeDeliveryPrepaidFeeRial: task.homeDeliveryPrepaidFeeRial,
     homeDeliveryPrepaidBySender: task.homeDeliveryPrepaidBySender,
   );
 }
@@ -178,8 +184,10 @@ ShipmentPriceBreakdown? priceBreakdownFromPreview(
     pickupFeeRial: positive(const ['pickup_fee', 'home_pickup_fee']),
     pricingMode: pricingMode,
     flatChargeRial: positive(const ['flat_charge', 'flat_intra_city_charge']),
+    homeDeliveryPrepaidFeeRial: positive(const ['home_delivery_prepaid_fee']),
     homeDeliveryPrepaidBySender:
         price['home_delivery_prepaid_by_sender'] == true ||
+        price['sender_pays_home_delivery'] == true ||
         price['home_delivery_paid_by_sender'] == true ||
         task.homeDeliveryPrepaidBySender,
   );
