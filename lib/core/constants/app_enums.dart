@@ -79,7 +79,8 @@ enum ShipmentStatus {
 /// journey a shipment on the courier's list belongs to.
 enum CourierTaskKind {
   pickup('pickup'),
-  delivery('delivery');
+  delivery('delivery'),
+  branchTransferTrip('branch_transfer_trip');
 
   const CourierTaskKind(this.value);
   final String value;

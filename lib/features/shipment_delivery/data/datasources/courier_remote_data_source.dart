@@ -30,12 +30,25 @@ class CourierRemoteDataSource {
     );
     final map = _asMap(response);
     final rawItems = map['data'];
-    final items = rawItems is List
+    final rawMaps = rawItems is List
         ? rawItems
               .whereType<Map>()
-              .map((e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)))
+              .map((e) => Map<String, dynamic>.from(e))
               .toList()
-        : const <DeliveryTask>[];
+        : const <Map<String, dynamic>>[];
+    // Transfer trips ride in `data` with kind=branch_transfer_trip;
+    // they are trips, not shipments — never parse them as tasks.
+    bool isTransfer(Map<String, dynamic> e) =>
+        e['kind'] == 'branch_transfer_trip' ||
+        e['task_kind'] == 'branch_transfer_trip';
+    final items = rawMaps
+        .where((e) => !isTransfer(e))
+        .map(DeliveryTask.fromJson)
+        .toList();
+    final transferTrips = rawMaps
+        .where(isTransfer)
+        .map(BranchTransferTripTask.fromJson)
+        .toList();
     final rawCounts = map['counts'];
     final counts = rawCounts is Map
         ? rawCounts.map(
@@ -47,6 +60,7 @@ class CourierRemoteDataSource {
         : const <String, dynamic>{};
     return CourierTaskPage(
       items: items,
+      transferTrips: transferTrips,
       counts: counts,
       currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
       lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
