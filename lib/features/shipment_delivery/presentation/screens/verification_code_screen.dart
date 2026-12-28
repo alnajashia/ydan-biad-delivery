@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -7,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
+import '../../../../core/widgets/otp_code_field.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../widgets/delivery_chrome.dart';
 
@@ -46,9 +46,14 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
     super.dispose();
   }
 
+  /// Pickup and delivery codes are both generated as 6 digits.
+  static const int codeLength = 6;
+
+  bool get _complete => _controller.text.length == codeLength;
+
   Future<void> _submit() async {
     final code = _controller.text.trim();
-    if (code.length < 4 || _submitting) return;
+    if (code.length != codeLength || _submitting) return;
     setState(() {
       _submitting = true;
       _error = null;
@@ -83,9 +88,12 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
       ),
       bottom: AppButton(
         label: l10n.confirmButton,
-        height: 52,
+        height: 56,
         isLoading: _submitting,
-        onPressed: _submitting ? null : _submit,
+        // Grey until all six boxes are filled, then orange;
+        // AppButton locks itself while the submit runs, so a
+        // double tap can never confirm twice.
+        onPressed: _submitting || !_complete ? null : _submit,
       ),
       children: [
         const Center(
@@ -108,25 +116,18 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        TextField(
+        OtpCodeField(
           controller: _controller,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          maxLength: 32,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 4,
-          ),
+          length: codeLength,
+          autofocus: true,
+          enabled: !_submitting,
+          errorText: _error,
           onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
+            // Rebuild so the confirm button turns orange exactly
+            // when the last box fills, and clear the old error.
+            setState(() => _error = null);
           },
-          decoration: InputDecoration(
-            hintText: l10n.codeLabel,
-            counterText: '',
-            errorText: _error,
-            border: OutlineInputBorder(borderRadius: AppRadius.borderMd),
-          ),
+          onSubmitted: (_) => _submit(),
         ),
       ],
     );

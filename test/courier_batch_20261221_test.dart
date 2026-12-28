@@ -169,7 +169,8 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.enterText(find.byType(TextField), '1234');
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
     await tester.tap(find.text('تأكيد'));
     await tester.pumpAndSettle();
     expect(find.text('تم استلام الشحنة بنجاح'), findsOneWidget);

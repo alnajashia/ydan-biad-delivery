@@ -76,7 +76,8 @@ void main() {
     // Sender code — a wrong code shows the server error inline
     // and stays on the screen…
     expect(find.text('تأكيد الاستلام'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '0000');
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.pump();
     await tester.tap(find.text('تأكيد'));
     await _pumpFrames(tester);
     expect(find.text('رمز التحقق غير صحيح'), findsOneWidget);
@@ -85,11 +86,12 @@ void main() {
     // …and the right code completes the pickup. Phase 8: the
     // success screen shows the SAME code the sender gave the
     // courier, as the branch handover code.
-    await tester.enterText(find.byType(TextField), '1234');
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
     await tester.tap(find.text('تأكيد'));
     await tester.pumpAndSettle();
     expect(repo.verifyPickupId, 12525);
-    expect(repo.verifyPickupCode, '1234');
+    expect(repo.verifyPickupCode, '123456');
     // The total actual weight WAS sent with verify-pickup.
     expect(repo.verifyPickupActualWeightKg, closeTo(6.8, 0.001));
     expect(find.text('تم استلام الشحنة بنجاح'), findsOneWidget);
@@ -99,7 +101,7 @@ void main() {
     expect(find.text('لم تُسلَّم بعد'), findsWidgets);
     await tester.drag(find.byType(ListView).last, const Offset(0, -400));
     await tester.pumpAndSettle();
-    expect(find.text('1234'), findsOneWidget);
+    expect(find.text('123456'), findsOneWidget);
     expect(find.text('998877'), findsNothing);
   });
 
@@ -126,11 +128,12 @@ void main() {
     expect(repo.startDeliveryId, 12526);
     expect(find.text('تأكيد التسليم'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '4321');
+    await tester.enterText(find.byType(TextField), '654321');
+    await tester.pump();
     await tester.tap(find.text('تأكيد'));
     await tester.pumpAndSettle();
     expect(repo.verifyDeliveryId, 12526);
-    expect(repo.verifyDeliveryCode, '4321');
+    expect(repo.verifyDeliveryCode, '654321');
     expect(find.text('تم تسليم الشحنة للمستلم بنجاح'), findsOneWidget);
   });
 
