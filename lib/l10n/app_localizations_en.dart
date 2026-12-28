@@ -392,7 +392,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivedTitle => 'Shipment pickup';
 
   @override
-  String get receiverBranchLabel => 'Receiving branch';
+  String get receiverBranchLabel => 'Delivery branch';
 
   @override
   String get recipientLabel => 'Recipient';
@@ -416,7 +416,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is the same pickup code the sender gave you — give it to the branch employee when handing the shipment over';
 
   @override
-  String get senderBranchLabel => 'Sending branch';
+  String get senderBranchLabel => 'Pickup branch';
 
   @override
   String get shipmentNumber => 'Shipment no.';
@@ -452,22 +452,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusDelivered => 'Delivered';
 
   @override
-  String get statusAtDestinationBranch => 'At the destination branch';
+  String get statusAtDestinationBranch => 'At the delivery branch';
 
   @override
-  String get statusAtSourceBranch => 'At the source branch';
+  String get statusAtSourceBranch => 'At the pickup branch';
 
   @override
   String get statusCancelled => 'Cancelled';
 
   @override
-  String get statusInTransit => 'On its way to the destination branch';
+  String get statusInTransit => 'On its way to the delivery branch';
 
   @override
   String get statusOnHold => 'On hold';
 
   @override
-  String get statusToSourceBranch => 'On its way to the source branch';
+  String get statusToSourceBranch => 'On its way to the pickup branch';
 
   @override
   String get statusLabel => 'Status';
@@ -618,6 +618,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceNotCalculatedYet => 'Not calculated yet';
 
   @override
-  String get notArrivedSenderBranchYet =>
-      'Not yet arrived at the sending branch';
+  String get notArrivedSenderBranchYet => 'Not handed over yet';
+
+  @override
+  String get receiverBranchUnknown => 'Not set yet';
 }

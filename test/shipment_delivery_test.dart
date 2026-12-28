@@ -99,14 +99,14 @@ void main() {
   });
 
   testWidgets('price screen before confirmation shows «لم يحسب بعد» and '
-      '«لم تصل إلى فرع الإرسال بعد», never a fabricated total', (tester) async {
+      '«لم تُسلَّم بعد», never a fabricated total', (tester) async {
     await tester.pumpWidget(
       wrapScreen(SystemPriceScreen(task: pickupTask(), totalWeightKg: 6.8)),
     );
     expect(find.text('سعر الشحنة'), findsOneWidget);
     expect(find.text('سعر التوصيل'), findsOneWidget);
     expect(find.text('لم يحسب بعد'), findsNWidgets(2));
-    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('لم تُسلَّم بعد'), findsOneWidget);
     expect(find.text('4,500 ريال'), findsNothing);
     expect(find.text('0 ريال'), findsNothing);
   });
@@ -123,7 +123,7 @@ void main() {
     expect(find.text('4,500 ريال'), findsNWidgets(2));
     expect(find.text('سيظهر هذا السعر للعميل على التطبيق'), findsOneWidget);
     // Weighing still did not assign a sender branch.
-    expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsOneWidget);
+    expect(find.text('لم تُسلَّم بعد'), findsOneWidget);
   });
 
   testWidgets('price screen: shipment + delivery = grand total', (

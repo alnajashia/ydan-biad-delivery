@@ -821,7 +821,7 @@ abstract class AppLocalizations {
   /// No description provided for @receiverBranchLabel.
   ///
   /// In ar, this message translates to:
-  /// **'فرع الاستلام'**
+  /// **'فرع التسليم'**
   String get receiverBranchLabel;
 
   /// No description provided for @recipientLabel.
@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// No description provided for @senderBranchLabel.
   ///
   /// In ar, this message translates to:
-  /// **'فرع الإرسال'**
+  /// **'فرع الاستلام'**
   String get senderBranchLabel;
 
   /// No description provided for @shipmentNumber.
@@ -935,13 +935,13 @@ abstract class AppLocalizations {
   /// No description provided for @statusAtDestinationBranch.
   ///
   /// In ar, this message translates to:
-  /// **'في فرع الوجهة'**
+  /// **'في فرع التسليم'**
   String get statusAtDestinationBranch;
 
   /// No description provided for @statusAtSourceBranch.
   ///
   /// In ar, this message translates to:
-  /// **'في فرع الإرسال'**
+  /// **'في فرع الاستلام'**
   String get statusAtSourceBranch;
 
   /// No description provided for @statusCancelled.
@@ -953,7 +953,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusInTransit.
   ///
   /// In ar, this message translates to:
-  /// **'في الطريق إلى فرع الوجهة'**
+  /// **'في الطريق إلى فرع التسليم'**
   String get statusInTransit;
 
   /// No description provided for @statusOnHold.
@@ -965,7 +965,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusToSourceBranch.
   ///
   /// In ar, this message translates to:
-  /// **'في طريقها إلى فرع الإرسال'**
+  /// **'في طريقها إلى فرع الاستلام'**
   String get statusToSourceBranch;
 
   /// No description provided for @statusLabel.
@@ -1247,8 +1247,14 @@ abstract class AppLocalizations {
   /// No description provided for @notArrivedSenderBranchYet.
   ///
   /// In ar, this message translates to:
-  /// **'لم تصل إلى فرع الإرسال بعد'**
+  /// **'لم تُسلَّم بعد'**
   String get notArrivedSenderBranchYet;
+
+  /// No description provided for @receiverBranchUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير محدد بعد'**
+  String get receiverBranchUnknown;
 }
 
 class _AppLocalizationsDelegate

@@ -83,11 +83,27 @@ void main() {
     test('nulls stay null and labels say so in Arabic', () {
       final task = pickupTask();
       final l10n = AppLocalizationsAr();
-      expect(task.senderBranchLabelFor(l10n), 'لم تصل إلى فرع الإرسال بعد');
+      expect(task.senderBranchLabelFor(l10n), 'لم تُسلَّم بعد');
       expect(task.totalWeightLabelFor(l10n), 'لم يوزن بعد');
       expect(task.totalPriceLabelFor(l10n), 'لم يحسب بعد');
-      expect(task.routeLabelFor(l10n), 'لم تصل إلى فرع الإرسال بعد - تعز');
+      expect(task.routeLabelFor(l10n), 'فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: تعز');
       expect(task.parcels.first.weightLabelFor(l10n), 'لم يوزن بعد');
+    });
+
+    test('labeled route: known pickup branch, absent delivery branch', () {
+      final l10n = AppLocalizationsAr();
+      final known = pickupTaskJson();
+      known['sender_branch'] = {'name': 'صنعاء - التحرير'};
+      expect(
+        DeliveryTask.fromJson(known).routeLabelFor(l10n),
+        'فرع الاستلام: صنعاء - التحرير ← فرع التسليم: تعز',
+      );
+      final absent = pickupTaskJson();
+      absent['receiver_branch'] = null;
+      expect(
+        DeliveryTask.fromJson(absent).routeLabelFor(l10n),
+        'فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: غير محدد بعد',
+      );
     });
 
     test('stale cached zeros are treated as not weighed / not calculated', () {
@@ -147,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('لم يوزن بعد'), findsOneWidget);
       expect(find.text('لم يحسب بعد'), findsOneWidget);
-      expect(find.text('لم تصل إلى فرع الإرسال بعد - تعز'), findsOneWidget);
+      expect(find.text('فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: تعز'), findsOneWidget);
       expect(find.text('0.00 كجم'), findsNothing);
       expect(find.text('0 ريال'), findsNothing);
     });
@@ -162,7 +178,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('لم تصل إلى فرع الإرسال بعد'), findsWidgets);
+      expect(find.text('لم تُسلَّم بعد'), findsWidgets);
       expect(find.text('لم يوزن بعد'), findsWidgets);
       expect(find.text('لم يحسب بعد'), findsOneWidget);
       expect(find.text('0.00 كجم'), findsNothing);

@@ -657,13 +657,6 @@ class _SummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '${l10n.routeLabel}: ${task.routeLabelFor(l10n)}',
-            style: theme.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
           if (task.parcels.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -690,6 +683,10 @@ class _SummaryCard extends StatelessWidget {
           _InfoRow(
             label: l10n.senderBranchLabel,
             value: task.senderBranchLabelFor(l10n),
+          ),
+          _InfoRow(
+            label: l10n.receiverBranchLabel,
+            value: task.receiverBranchName ?? l10n.receiverBranchUnknown,
           ),
           _InfoRow(
             label: l10n.totalWeight,

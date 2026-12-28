@@ -8,7 +8,7 @@ import 'delivery_task.dart';
 /// verify-pickup with `actual_weight`, or branch receipt). Before
 /// that [shipmentPriceRial] and [totalRial] stay null
 /// («لم يُحسب بعد»). The route likewise has no sender branch until
-/// branch receipt («لم تصل إلى فرع الإرسال بعد»).
+/// branch receipt («لم تُسلَّم بعد»).
 ///
 /// Backend pricing: `total_price` is the shipment price
 /// (price-per-kg × actual weight + home-pickup fee).
@@ -28,6 +28,8 @@ class ShipmentPriceBreakdown {
     this.pricePerKgRial,
     this.weightChargeRial,
     this.pickupFeeRial,
+    this.pricingMode,
+    this.flatChargeRial,
   });
 
   /// Null until the shipment is received at the sender branch.
@@ -56,6 +58,16 @@ class ShipmentPriceBreakdown {
   final int? pricePerKgRial;
   final int? weightChargeRial;
   final int? pickupFeeRial;
+
+  /// Backend pricing mode (`per_kg` | `flat_intra_city` |
+  /// `default_per_kg`). Same-city flat pricing is a fixed amount
+  /// for the whole shipment, NOT a per-kg weight charge, so the
+  /// screen must label it «أجرة النقل داخل المدينة» — never
+  /// «أجرة الوزن» (Ahmed's same-city model, 2026-12-27).
+  final String? pricingMode;
+  final int? flatChargeRial;
+
+  bool get isFlatIntraCity => pricingMode == 'flat_intra_city';
 
   bool get isPriced => shipmentPriceRial != null;
   bool get isPriceCalculated => isPriced;
@@ -140,5 +152,7 @@ ShipmentPriceBreakdown? priceBreakdownFromPreview(
     pricePerKgRial: rial('price_per_kg'),
     weightChargeRial: rial('weight_charge'),
     pickupFeeRial: rial('pickup_fee'),
+    pricingMode: price['pricing_mode']?.toString(),
+    flatChargeRial: rial('flat_charge'),
   );
 }

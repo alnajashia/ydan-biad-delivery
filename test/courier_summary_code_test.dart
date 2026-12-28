@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Summary: status, weight/price and the branch code card.
-    expect(find.textContaining('في طريقها إلى فرع الإرسال'), findsWidgets);
+    expect(find.textContaining('في طريقها إلى فرع الاستلام'), findsWidgets);
     expect(find.text('الرمز الذي تعطيه لموظف الفرع'), findsOneWidget);
     expect(find.text('654321'), findsOneWidget);
     expect(find.textContaining('6.80'), findsWidgets);
