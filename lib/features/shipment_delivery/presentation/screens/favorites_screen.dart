@@ -66,7 +66,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           _items = _favoriteTasks(
             _store.mergedWith(
               page.items,
-              liveIsComplete: page.total <= page.items.length,
+              liveIsComplete:
+                  page.total <= page.items.length + page.transferTrips.length,
             ),
           );
           _loading = false;

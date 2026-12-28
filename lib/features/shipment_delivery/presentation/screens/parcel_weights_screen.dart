@@ -10,9 +10,11 @@ import '../widgets/delivery_chrome.dart';
 
 /// «اوزان الطرود» — weigh every parcel and type its real weight.
 /// Parcels that have not been weighed yet start EMPTY («لم يوزن
-/// بعد») — no fabricated 0/1 kg is prefilled. Returns the total
-/// actual weight (kg), which the pickup flow sends to the backend
-/// as `actual_weight` with verify-pickup.
+/// بعد») — no fabricated 0/1 kg is prefilled. Returns every
+/// parcel's weight ([ParcelWeightsResult]); the pickup flow sends
+/// them to the backend as `parcel_weights` (plus their total as
+/// `actual_weight`) with price-preview and verify-pickup, so each
+/// parcel's recorded weight is the one the courier weighed.
 class ParcelWeightsScreen extends StatefulWidget {
   const ParcelWeightsScreen({super.key, required this.task});
 
@@ -55,12 +57,18 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
     super.dispose();
   }
 
-  double get _total =>
-      _controllers.fold(0, (sum, c) => sum + (_parse(c.text) ?? 0));
+  /// Each entered weight rounded to the stored 2 decimals, so
+  /// the total shown/sent is exactly the sum the backend records.
+  List<double?> get _weights => [
+    for (final c in _controllers)
+      _parse(c.text) == null ? null : (_parse(c.text)! * 100).round() / 100,
+  ];
+
+  double get _total => _weights.fold(0, (sum, w) => sum + (w ?? 0));
 
   bool get _allFilled =>
       _controllers.isNotEmpty &&
-      _controllers.every((c) => (_parse(c.text) ?? 0) > 0);
+      _weights.every((w) => w != null && w > 0 && w <= 5000);
 
   /// Backend accepts a total actual weight of 0.01–50000 kg.
   bool get _totalInRange => _total >= 0.01 && _total <= 50000;
@@ -73,6 +81,9 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
     )) {
       return 'أدخل وزنًا صحيحًا أكبر من صفر لكل طرد، مثال: 2.5';
     }
+    if (_weights.any((w) => w != null && w > 5000)) {
+      return 'وزن أحد الطرود كبير جدًا، راجع الوزن المدخل ثم حاول مرة أخرى';
+    }
     if (_allFilled && !_totalInRange) {
       return 'الوزن الإجمالي كبير جدًا، راجع الأوزان المدخلة ثم حاول مرة أخرى';
     }
@@ -82,7 +93,17 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
   void _submit() {
     if (!_canSubmit) return;
     _submitted = true;
-    Navigator.of(context).pop(_total);
+    Navigator.of(context).pop(
+      ParcelWeightsResult(
+        entries: [
+          for (var i = 0; i < widget.task.parcels.length; i++)
+            ParcelWeightEntry(
+              parcelId: widget.task.parcels[i].id,
+              weightKg: _weights[i]!,
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -114,6 +135,17 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
         onPressed: _canSubmit ? _submit : null,
       ),
       children: [
+        if (widget.task.parcels.isEmpty)
+          DeliveryCard(
+            child: Text(
+              'لا توجد طرود مسجلة على هذه الشحنة بعد، لذلك لا يمكن '
+              'إدخال أوزان الطرود. حدّث الصفحة، وإن استمرت المشكلة '
+              'تواصل مع إدارة الفرع قبل تأكيد الاستلام.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
         for (var i = 0; i < widget.task.parcels.length; i++) ...[
           Stack(
             children: [
@@ -198,6 +230,17 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                 label: 'اجمالي الطرود',
                 value: '${widget.task.parcels.length}',
               ),
+              // Every parcel's entered weight in the summary, so
+              // what is sent per parcel is exactly what is shown.
+              for (var i = 0; i < widget.task.parcels.length; i++) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _SummaryRow(
+                  label: 'الطرد ${i + 1} (${widget.task.parcels[i].typeLabel})',
+                  value: _weights[i] == null || _weights[i]! <= 0
+                      ? 'لم يوزن بعد'
+                      : '${_weights[i]!.toStringAsFixed(2)} كجم',
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               _SummaryRow(
                 label: 'الوزن الاجمالي',

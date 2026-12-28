@@ -42,7 +42,11 @@ class TransferTripDetailsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  trip.isInProgress
+                  trip.isDone
+                      ? 'منجزة — تم تسليمها لأمين مخزن فرع التسليم'
+                      : trip.isCancelled
+                      ? 'ملغاة — أُلغيت هذه الرحلة'
+                      : trip.isInProgress
                       ? 'قيد الإنجاز — في طريقها إلى فرع التسليم'
                       : 'غير منجزة — بانتظار تسليم أمين مخزن فرع الاستلام',
                   style: theme.bodyMedium?.copyWith(
@@ -60,6 +64,10 @@ class TransferTripDetailsScreen extends StatelessWidget {
                 if (trip.destinationBranchAddress != null)
                   _Row(label: 'عنوانه', value: trip.destinationBranchAddress!),
                 _Row(label: 'عدد الشحنات', value: '${trip.shipmentCount}'),
+                _Row(
+                  label: 'إجمالي الطرود والوزن',
+                  value: '${trip.totalParcelsLabel} · ${trip.totalWeightLabel}',
+                ),
               ],
             ),
           ),
@@ -185,13 +193,12 @@ class TransferTripDetailsScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                          // Weight (2 decimals) and parcel count are
+                          // always shown — «لم يوزن بعد» instead of
+                          // a silent omission.
                           Text(
-                            [
-                              if (shipment.parcelsCount != null)
-                                '${shipment.parcelsCount} طرد',
-                              if (shipment.totalWeightKg != null)
-                                '${shipment.totalWeightKg} كجم',
-                            ].join(' · '),
+                            '${shipment.parcelsLabel} · '
+                            '${shipment.weightLabel}',
                             style: theme.bodySmall?.copyWith(
                               color: context.colors.onSurfaceVariant,
                             ),

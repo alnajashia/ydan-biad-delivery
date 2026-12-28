@@ -94,12 +94,19 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
         _error = failure.message;
       }),
       (task) {
-        // Keep the on-device copy in step with the server's, so
-        // home/list show the same weight/price as these details.
-        _store?.cacheTasks([task]);
+        // A detail response that predates weighing (started
+        // before verify-pickup, landed after) must not overwrite
+        // the weighed copy already on screen/cache: whichever
+        // copy is newer wins, filled from the other.
+        final merged = _task.isNewerThan(task)
+            ? _task.withFallbackFrom(task)
+            : task.withFallbackFrom(_task);
+        // Keep the on-device copy in step, so home/list show the
+        // same weight/price as these details.
+        _store?.cacheTasks([merged]);
         setState(() {
-          _task = task;
-          _seedVerified(task);
+          _task = merged;
+          _seedVerified(merged);
           _loading = false;
         });
       },
@@ -164,16 +171,18 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
     if (verified == null || !mounted) return;
     setState(() => _verifiedIds = verified);
 
-    final totalWeight = await Navigator.of(context).push<double>(
+    final weights = await Navigator.of(context).push<ParcelWeightsResult>(
       MaterialPageRoute(builder: (_) => ParcelWeightsScreen(task: task)),
     );
-    if (totalWeight == null || !mounted) return;
+    if (weights == null || !mounted) return;
+    final totalWeight = weights.totalWeightKg;
 
     final priced = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => SystemPriceScreen(
           task: task,
           totalWeightKg: totalWeight,
+          parcelWeights: weights.entries,
           repository: _repository,
         ),
       ),
@@ -195,6 +204,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
               task.id,
               code,
               actualWeightKg: totalWeight,
+              parcelWeights: weights.entries,
             );
             final failure = result.failureOrNull;
             if (failure != null) return failure.message;
@@ -430,6 +440,20 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                                 color: context.colors.onSurfaceVariant,
                               ),
                           ],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (task.parcels.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: DeliveryCard(
+                      child: Text(
+                        'لا توجد طرود مسجلة على هذه الشحنة بعد. حدّث '
+                        'الصفحة، وإن استمرت المشكلة تواصل مع إدارة '
+                        'الفرع قبل تأكيد الاستلام.',
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: context.colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -678,7 +702,7 @@ class _SummaryCard extends StatelessWidget {
             ),
           _InfoRow(
             label: l10n.parcelsCountLabel,
-            value: l10n.parcelsCount(task.parcelCount),
+            value: task.parcelCountLabelFor(l10n),
           ),
           _InfoRow(
             label: l10n.senderBranchLabel,

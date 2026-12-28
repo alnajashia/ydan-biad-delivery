@@ -29,11 +29,16 @@ class SystemPriceScreen extends StatefulWidget {
     super.key,
     required this.task,
     required this.totalWeightKg,
+    this.parcelWeights,
     this.repository,
   });
 
   final DeliveryTask task;
   final double totalWeightKg;
+
+  /// Per-parcel weights the courier just entered, sent with the
+  /// preview so it prices exactly what verify-pickup records.
+  final List<ParcelWeightEntry>? parcelWeights;
 
   /// Injectable for tests / the flow; used to price the weighed
   /// actual weight before the sender's code.
@@ -73,6 +78,7 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
     final result = await repository.pricePreview(
       widget.task,
       widget.totalWeightKg,
+      parcelWeights: widget.parcelWeights,
     );
     if (!mounted) return;
     result.fold(
@@ -91,8 +97,28 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final task = widget.task;
+    // A price calculated for a different recorded weight is not
+    // the price of the weight just entered: until the preview
+    // prices the entered weight it stays «لم يحسب بعد» here
+    // (the success screen still shows the backend total as-is).
+    final recorded = task.totalWeightKg;
+    final staleForEnteredWeight =
+        recorded != null && (recorded - widget.totalWeightKg).abs() >= 0.005;
     final breakdown =
-        _preview ?? calculatePriceBreakdown(task, widget.totalWeightKg);
+        _preview ??
+        (staleForEnteredWeight
+            ? ShipmentPriceBreakdown(
+                senderBranchName: task.senderBranchName,
+                receiverBranchName: task.receiverBranchName,
+                totalWeightKg: widget.totalWeightKg,
+                parcelCount: task.parcelCount,
+                shipmentPriceRial: null,
+                deliveryPriceRial: (task.deliveryFeeRial ?? 0) > 0
+                    ? task.deliveryFeeRial
+                    : null,
+                totalRial: null,
+              )
+            : calculatePriceBreakdown(task, widget.totalWeightKg));
     return DeliveryScaffold(
       title: 'سعر النظام',
       header: Text(
@@ -198,27 +224,36 @@ class PriceBreakdownCard extends StatelessWidget {
             label: 'الوزن الإجمالي',
             value: '${breakdown.totalWeightKg.toStringAsFixed(2)} كجم',
           ),
-          _PriceRow(label: 'عدد الطرود', value: '${breakdown.parcelCount}'),
+          _PriceRow(
+            label: 'عدد الطرود',
+            value: breakdown.parcelCount > 0
+                ? '${breakdown.parcelCount}'
+                : 'غير متوفر بعد',
+          ),
           const Divider(height: AppSpacing.lg),
-          if (breakdown.pricePerKgRial != null)
+          if (breakdown.pricePerKgRial != null &&
+              breakdown.pricePerKgRial! > 0 &&
+              !breakdown.isFlatIntraCity)
             _PriceRow(
               label: 'سعر الكيلو',
               value: '${formatRial(breakdown.pricePerKgRial!)} ريال',
             ),
           if (breakdown.isFlatIntraCity &&
               (breakdown.flatChargeRial ?? breakdown.weightChargeRial) !=
-                  null)
+                  null &&
+              (breakdown.flatChargeRial ?? breakdown.weightChargeRial)! > 0)
             _PriceRow(
               label: 'أجرة النقل داخل المدينة',
               value:
                   '${formatRial(breakdown.flatChargeRial ?? breakdown.weightChargeRial!)} ريال',
             )
-          else if (breakdown.weightChargeRial != null)
+          else if (breakdown.weightChargeRial != null &&
+              breakdown.weightChargeRial! > 0)
             _PriceRow(
               label: 'أجرة الوزن',
               value: '${formatRial(breakdown.weightChargeRial!)} ريال',
             ),
-          if (breakdown.pickupFeeRial != null)
+          if (breakdown.pickupFeeRial != null && breakdown.pickupFeeRial! > 0)
             _PriceRow(
               label: 'رسوم الاستلام من المنزل',
               value: '${formatRial(breakdown.pickupFeeRial!)} ريال',
@@ -230,7 +265,9 @@ class PriceBreakdownCard extends StatelessWidget {
           _PriceRow(
             label: 'سعر التوصيل',
             value: rialOrPending(
-              breakdown.deliveryPriceRial,
+              (breakdown.deliveryPriceRial ?? 0) > 0
+                  ? breakdown.deliveryPriceRial
+                  : null,
               'لم يُطلب توصيل للمنزل بعد',
             ),
           ),

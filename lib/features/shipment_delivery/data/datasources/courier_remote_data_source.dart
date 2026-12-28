@@ -3,6 +3,7 @@ import '../../../../core/constants/app_enums.dart';
 import '../../../../core/errors/error_model.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/number_parsing.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/entities/shipment_price_breakdown.dart';
 
@@ -52,7 +53,7 @@ class CourierRemoteDataSource {
     final rawCounts = map['counts'];
     final counts = rawCounts is Map
         ? rawCounts.map(
-            (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0),
+            (k, v) => MapEntry(k.toString(), parseBackendInt(v) ?? 0),
           )
         : const <String, int>{};
     final meta = map['meta'] is Map
@@ -62,9 +63,13 @@ class CourierRemoteDataSource {
       items: items,
       transferTrips: transferTrips,
       counts: counts,
-      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
-      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
-      total: (meta['total'] as num?)?.toInt() ?? items.length,
+      currentPage: parseBackendInt(meta['current_page']) ?? page,
+      lastPage: parseBackendInt(meta['last_page']) ?? page,
+      // The backend total counts shipment tasks AND transfer
+      // trips; the fallback must too, or «is this the complete
+      // live list?» is answered wrong whenever a trip rides along.
+      total:
+          parseBackendInt(meta['total']) ?? items.length + transferTrips.length,
     );
   }
 
@@ -85,11 +90,18 @@ class CourierRemoteDataSource {
   /// before giving the pickup code.
   Future<ShipmentPriceBreakdown> pricePreview(
     DeliveryTask task,
-    double actualWeightKg,
-  ) async {
+    double actualWeightKg, {
+    List<ParcelWeightEntry>? parcelWeights,
+  }) async {
     final response = await _client.post(
       ApiEndpoints.courierPricePreview(task.id),
-      data: {'actual_weight': actualWeightKg},
+      data: {
+        'actual_weight': actualWeightKg,
+        // Per-parcel weights ride along so the preview prices
+        // exactly what verify-pickup will record per parcel.
+        if (parcelWeights != null && parcelWeights.isNotEmpty)
+          'parcel_weights': [for (final e in parcelWeights) e.toJson()],
+      },
     );
     final map = _asMap(response);
     final price = map['price'];
@@ -122,10 +134,19 @@ class CourierRemoteDataSource {
     int id,
     String code, {
     double? actualWeightKg,
+    List<ParcelWeightEntry>? parcelWeights,
   }) async {
     final response = await _client.post(
       ApiEndpoints.courierVerifyPickup(id),
-      data: {'code': code, 'actual_weight': ?actualWeightKg},
+      data: {
+        'code': code,
+        'actual_weight': ?actualWeightKg,
+        // The backend records each parcel's real weight (and the
+        // shipment total as their sum) — the courier weighed
+        // parcels, not just a total.
+        if (parcelWeights != null && parcelWeights.isNotEmpty)
+          'parcel_weights': [for (final e in parcelWeights) e.toJson()],
+      },
     );
     final map = _asMap(response);
     return PickupVerificationResult(

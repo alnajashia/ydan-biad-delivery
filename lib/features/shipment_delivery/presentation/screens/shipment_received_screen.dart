@@ -78,7 +78,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'تم استلام ${task.parcels.length} طرود من العميل',
+            'تم استلام ${task.parcelCount} طرود من العميل',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge,
           ),

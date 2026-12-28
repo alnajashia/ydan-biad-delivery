@@ -77,13 +77,22 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
       }),
       (page) async {
         await _store.cacheTasks(page.items);
+        // The backend total counts tasks AND transfer trips.
+        final liveIsComplete =
+            page.total <= page.items.length + page.transferTrips.length;
+        await _store.cacheTransferTrips(
+          page.transferTrips,
+          liveIsComplete: liveIsComplete,
+        );
         if (!mounted) return;
         setState(() {
           _live = page.items;
-          _transferTrips = page.transferTrips;
+          // Live trips plus local history (done trips that left
+          // the backend list stay visible, never vanish).
+          _transferTrips = _store.cachedTransferTrips;
           _merged = _store.mergedWith(
             page.items,
-            liveIsComplete: page.total <= page.items.length,
+            liveIsComplete: liveIsComplete,
           );
           _loading = false;
         });
@@ -119,12 +128,16 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
   }
 
   List<BranchTransferTripTask> get _filteredTrips => switch (_filter) {
-    AssignedTasksFilter.all || AssignedTasksFilter.current => _transferTrips,
+    AssignedTasksFilter.all => _transferTrips,
+    AssignedTasksFilter.current =>
+      _transferTrips.where((t) => t.isActive).toList(),
     AssignedTasksFilter.notDone =>
-      _transferTrips.where((t) => !t.isInProgress).toList(),
+      _transferTrips.where((t) => t.isActive && !t.isInProgress).toList(),
     AssignedTasksFilter.inProgress =>
       _transferTrips.where((t) => t.isInProgress).toList(),
-    AssignedTasksFilter.done => const [],
+    // Done trips come from the local history (they leave the
+    // backend list once the destination keeper confirms).
+    AssignedTasksFilter.done => _transferTrips.where((t) => t.isDone).toList(),
   };
 
   int _tripCount(AssignedTasksFilter filter) {

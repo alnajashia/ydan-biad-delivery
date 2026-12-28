@@ -19,4 +19,6 @@ abstract final class StorageKeys {
   static const String courierInProgress = 'courier.in_progress_task_ids';
   static const String courierCompleted = 'courier.completed_task_ids';
   static const String courierCachedTasks = 'courier.cached_tasks';
+  static const String courierCachedTransferTrips =
+      'courier.cached_transfer_trips';
 }

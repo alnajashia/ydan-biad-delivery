@@ -89,7 +89,7 @@ class TaskCard extends StatelessWidget {
                   color: context.colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text(l10n.parcelsCount(task.parcelCount)),
+                Text(task.parcelCountLabelFor(l10n)),
                 const SizedBox(width: AppSpacing.lg),
                 Icon(
                   Icons.scale_outlined,
