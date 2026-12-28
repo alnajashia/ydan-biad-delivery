@@ -152,10 +152,14 @@ DeliveryTask deliveryTask({String status = 'at_destination_branch'}) =>
 /// fixture tasks, records the mutating calls, and can be told to
 /// fail the list call.
 class FakeCourierRepository implements CourierRepository {
-  FakeCourierRepository({List<DeliveryTask>? tasks})
-    : seedTasks = tasks ?? [pickupTask(), deliveryTask()];
+  FakeCourierRepository({
+    List<DeliveryTask>? tasks,
+    List<BranchTransferTripTask>? transferTrips,
+  }) : seedTasks = tasks ?? [pickupTask(), deliveryTask()],
+       seedTransferTrips = transferTrips ?? const [];
 
   final List<DeliveryTask> seedTasks;
+  List<BranchTransferTripTask> seedTransferTrips;
   Failure? listFailure;
 
   Failure? pricePreviewFailure;
@@ -163,6 +167,8 @@ class FakeCourierRepository implements CourierRepository {
   String? verifyPickupCode;
   int? verifyPickupId;
   double? verifyPickupActualWeightKg;
+  List<ParcelWeightEntry>? pricePreviewParcelWeights;
+  List<ParcelWeightEntry>? verifyPickupParcelWeights;
   int? startDeliveryId;
   String? verifyDeliveryCode;
   int? verifyDeliveryId;
@@ -181,6 +187,7 @@ class FakeCourierRepository implements CourierRepository {
     return Success(
       CourierTaskPage(
         items: filtered,
+        transferTrips: seedTransferTrips,
         counts: {
           'all': seedTasks.length,
           'pickup': seedTasks.where((t) => t.isPickup).length,
@@ -188,7 +195,7 @@ class FakeCourierRepository implements CourierRepository {
         },
         currentPage: 1,
         lastPage: 1,
-        total: filtered.length,
+        total: filtered.length + seedTransferTrips.length,
       ),
     );
   }
@@ -205,9 +212,11 @@ class FakeCourierRepository implements CourierRepository {
   @override
   Future<Result<ShipmentPriceBreakdown>> pricePreview(
     DeliveryTask task,
-    double actualWeightKg,
-  ) async {
+    double actualWeightKg, {
+    List<ParcelWeightEntry>? parcelWeights,
+  }) async {
     pricePreviewWeightKg = actualWeightKg;
+    pricePreviewParcelWeights = parcelWeights;
     if (pricePreviewFailure != null) {
       return ResultFailure(pricePreviewFailure!);
     }
@@ -236,10 +245,12 @@ class FakeCourierRepository implements CourierRepository {
     int id,
     String code, {
     double? actualWeightKg,
+    List<ParcelWeightEntry>? parcelWeights,
   }) async {
     verifyPickupId = id;
     verifyPickupCode = code;
     verifyPickupActualWeightKg = actualWeightKg;
+    verifyPickupParcelWeights = parcelWeights;
     if (code != '1234') {
       return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
     }

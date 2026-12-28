@@ -1,3 +1,4 @@
+import '../../../../core/utils/number_parsing.dart';
 import 'delivery_task.dart';
 
 /// The price breakdown the courier shows the sender, exactly as the
@@ -88,16 +89,18 @@ ShipmentPriceBreakdown calculatePriceBreakdown(
   DeliveryTask task,
   double totalWeightKg,
 ) {
-  // A weighed shipment never totals 0: a missing, zero or
-  // negative shipment price is «لم يحسب بعد», not a price.
-  final rawShipmentPrice = task.totalWeightKg == null
-      ? null
-      : (task.shipmentPriceRial ?? task.totalPriceRial);
+  // A real backend price is never hidden just because this copy
+  // carries no recorded weight (flat same-city price, or a
+  // response that priced without echoing the weight), and the
+  // entered weight never changes a backend-calculated total.
+  final rawShipmentPrice = task.shipmentPriceRial ?? task.totalPriceRial;
   final shipmentPrice = rawShipmentPrice == null || rawShipmentPrice <= 0
       ? null
       : rawShipmentPrice;
+  // A zero delivery fee is «لم يُطلب توصيل للمنزل بعد», never a
+  // «0 ريال» row.
   final rawDeliveryPrice = task.deliveryFeeRial;
-  final deliveryPrice = rawDeliveryPrice == null || rawDeliveryPrice < 0
+  final deliveryPrice = rawDeliveryPrice == null || rawDeliveryPrice <= 0
       ? null
       : rawDeliveryPrice;
   return ShipmentPriceBreakdown(
@@ -127,20 +130,32 @@ ShipmentPriceBreakdown? priceBreakdownFromPreview(
   double totalWeightKg,
   Map<String, dynamic> price,
 ) {
-  int? rial(String key) {
-    final value = price[key];
-    final number = value is num
-        ? value.toDouble()
-        : double.tryParse(value?.toString() ?? '');
-    return number?.round();
+  // Decimal-string tolerant («4500.00»): a real price component
+  // never drops over its shape. Zero/negative components are
+  // absent rows, never «0 ريال».
+  int? rial(List<String> keys) {
+    for (final key in keys) {
+      final value = parseBackendInt(price[key]);
+      if (value != null) return value;
+    }
+    return null;
   }
 
-  final shipmentPrice = rial('shipment_price') ?? rial('total_price');
-  if (shipmentPrice == null || shipmentPrice <= 0) return null;
-  final rawDelivery = rial('delivery_price');
-  final deliveryPrice = rawDelivery == null || rawDelivery < 0
-      ? null
-      : rawDelivery;
+  int? positive(List<String> keys) {
+    final value = rial(keys);
+    return value == null || value <= 0 ? null : value;
+  }
+
+  final shipmentPrice = positive(const ['shipment_price', 'total_price']);
+  if (shipmentPrice == null) return null;
+  final deliveryPrice = positive(const [
+    'delivery_price',
+    'delivery_fee',
+    'home_delivery_fee',
+    'delivery_charge',
+  ]);
+  final pricingMode = price['pricing_mode']?.toString();
+  final isFlat = pricingMode == 'flat_intra_city';
   return ShipmentPriceBreakdown(
     senderBranchName: task.senderBranchName,
     receiverBranchName: task.receiverBranchName,
@@ -149,10 +164,13 @@ ShipmentPriceBreakdown? priceBreakdownFromPreview(
     shipmentPriceRial: shipmentPrice,
     deliveryPriceRial: deliveryPrice,
     totalRial: shipmentPrice + (deliveryPrice ?? 0),
-    pricePerKgRial: rial('price_per_kg'),
-    weightChargeRial: rial('weight_charge'),
-    pickupFeeRial: rial('pickup_fee'),
-    pricingMode: price['pricing_mode']?.toString(),
-    flatChargeRial: rial('flat_charge'),
+    // Flat intra-city pricing has NO per-kg rate, whatever a
+    // stray field says — «سعر الكيلو» must not appear beside
+    // «أجرة النقل داخل المدينة».
+    pricePerKgRial: isFlat ? null : positive(const ['price_per_kg']),
+    weightChargeRial: positive(const ['weight_charge']),
+    pickupFeeRial: positive(const ['pickup_fee', 'home_pickup_fee']),
+    pricingMode: pricingMode,
+    flatChargeRial: positive(const ['flat_charge', 'flat_intra_city_charge']),
   );
 }

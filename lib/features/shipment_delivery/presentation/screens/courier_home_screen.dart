@@ -84,13 +84,22 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
       (page) async {
         // Cache first so the assigned-tasks tab keeps past tasks.
         await _store.cacheTasks(page.items);
+        // The backend total counts tasks AND transfer trips.
+        final liveIsComplete =
+            page.total <= page.items.length + page.transferTrips.length;
+        await _store.cacheTransferTrips(
+          page.transferTrips,
+          liveIsComplete: liveIsComplete,
+        );
         if (!mounted) return;
         setState(() {
           _live = page.items;
-          _transferTrips = page.transferTrips;
+          // Live trips plus local history (done trips that left
+          // the backend list stay visible, never vanish).
+          _transferTrips = _store.cachedTransferTrips;
           _merged = _store.mergedWith(
             page.items,
-            liveIsComplete: page.total <= page.items.length,
+            liveIsComplete: liveIsComplete,
           );
           _loading = false;
         });
@@ -98,9 +107,11 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
     );
   }
 
-  int get _remaining => _live.length + _transferTrips.length;
+  int get _remaining =>
+      _live.length + _transferTrips.where((t) => t.isActive).length;
   int get _done =>
-      _merged.where((t) => _store.stateOf(t) == CourierTaskState.done).length;
+      _merged.where((t) => _store.stateOf(t) == CourierTaskState.done).length +
+      _transferTrips.where((t) => t.isDone).length;
   int get _total => _remaining + _done;
 
   /// The task the courier is currently working on: an in-progress
@@ -234,7 +245,9 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
                         ],
                       ),
                     ),
-                  for (final trip in _transferTrips) ...[
+                  for (final trip in _transferTrips.where(
+                    (t) => t.isActive,
+                  )) ...[
                     const SizedBox(height: AppSpacing.md),
                     TransferTripCard(
                       trip: trip,

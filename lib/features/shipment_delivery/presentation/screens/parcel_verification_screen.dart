@@ -69,11 +69,23 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
       bottom: AppButton(
         label: 'تم التحقق',
         height: 52,
-        onPressed: done == total
+        // No parcels = nothing to verify; never a silent pass.
+        onPressed: total > 0 && done == total
             ? () => Navigator.of(context).pop(_verified)
             : null,
       ),
       children: [
+        if (total == 0)
+          DeliveryCard(
+            child: Text(
+              'لا توجد طرود مسجلة على هذه الشحنة بعد، لذلك لا يمكن '
+              'التحقق من الطرود. حدّث الصفحة، وإن استمرت المشكلة '
+              'تواصل مع إدارة الفرع قبل تأكيد الاستلام.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
         for (var i = 0; i < widget.task.parcels.length; i++) ...[
           _ParcelVerifyCard(
             index: i + 1,
@@ -144,6 +156,15 @@ class _ParcelVerifyCard extends StatelessWidget {
                       parcel.description,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                    // The parcel's real weight, or «لم يوزن بعد»
+                    // while it has not been weighed — never silent.
+                    Text(
+                      'الوزن: ${parcel.weightKg == null ? 'لم يوزن بعد' : '${parcel.weightKg!.toStringAsFixed(2)} كجم'}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

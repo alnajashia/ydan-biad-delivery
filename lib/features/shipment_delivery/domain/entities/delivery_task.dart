@@ -1,4 +1,5 @@
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/utils/number_parsing.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'branch_transfer_trip_task.dart';
 
@@ -35,6 +36,24 @@ class DeliveryParcel {
   final DateTime? verifiedAt;
 
   double? get initialWeightKg => weightKg;
+
+  /// This parcel with the weight/verification knowledge of
+  /// [other] (the same parcel from another copy of the task): a
+  /// weighed copy is never overwritten by an unweighed one.
+  DeliveryParcel mergedWith(DeliveryParcel other) {
+    if (other.id != id) return this;
+    return DeliveryParcel(
+      id: id,
+      typeCode: typeCode,
+      description: description.isNotEmpty ? description : other.description,
+      itemCount: itemCount,
+      weightKg: weightKg ?? other.weightKg,
+      isFragile: isFragile || other.isFragile,
+      hasChemicals: hasChemicals || other.hasChemicals,
+      sensitivityLevel: sensitivityLevel,
+      verifiedAt: verifiedAt ?? other.verifiedAt,
+    );
+  }
 
   bool get isVerified => verifiedAt != null;
 
@@ -93,18 +112,60 @@ class DeliveryParcel {
 
   factory DeliveryParcel.fromJson(Map<String, dynamic> json) {
     return DeliveryParcel(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      typeCode: json['type_code']?.toString() ?? 'other',
+      id: parseBackendInt(json['id'] ?? json['parcel_id']) ?? 0,
+      typeCode:
+          (json['type_code'] ?? json['type'] ?? json['parcel_type'])
+              ?.toString() ??
+          'other',
       description: json['description']?.toString() ?? '',
-      itemCount: (json['item_count'] as num?)?.toInt() ?? 1,
+      itemCount:
+          parseBackendInt(
+            json['item_count'] ?? json['items_count'] ?? json['quantity'],
+          ) ??
+          1,
+      // Multi-key, decimal-string tolerant («2.50»): a real parcel
+      // weight must never drop to «لم يوزن بعد» over its key/shape.
       // Null (or a stale cached 0) means not weighed yet.
-      weightKg: _positiveOrNull(json['weight']),
+      weightKg: _firstPositive(json, const [
+        'weight',
+        'weight_kg',
+        'actual_weight',
+        'parcel_weight',
+        'total_weight',
+      ]),
       isFragile: json['is_fragile'] == true,
       hasChemicals: json['has_chemicals'] == true,
-      sensitivityLevel: (json['sensitivity_level'] as num?)?.toInt() ?? 0,
+      sensitivityLevel: parseBackendInt(json['sensitivity_level']) ?? 0,
       verifiedAt: DateTime.tryParse(json['verified_at']?.toString() ?? ''),
     );
   }
+}
+
+/// One parcel's courier-weighed weight, sent to the backend as
+/// `parcel_weights: [{parcel_id, weight}]` with price-preview and
+/// verify-pickup (the backend records each parcel's weight and
+/// derives the shipment total from their sum).
+class ParcelWeightEntry {
+  const ParcelWeightEntry({required this.parcelId, required this.weightKg});
+
+  final int parcelId;
+  final double weightKg;
+
+  Map<String, dynamic> toJson() => {
+    'parcel_id': parcelId,
+    'weight': roundWeightKg(weightKg),
+  };
+}
+
+/// The result of the parcel-weights screen: every parcel's real
+/// weight plus their (2-decimal) total.
+class ParcelWeightsResult {
+  const ParcelWeightsResult({required this.entries});
+
+  final List<ParcelWeightEntry> entries;
+
+  double get totalWeightKg =>
+      roundWeightKg(entries.fold(0.0, (sum, e) => sum + e.weightKg));
 }
 
 /// A courier task: one shipment assigned to the signed-in courier,
@@ -139,6 +200,7 @@ class DeliveryTask {
     this.parcelsCount,
     this.notes,
     this.branchConfirmationCode,
+    this.updatedAt,
   });
 
   final int id;
@@ -208,6 +270,11 @@ class DeliveryTask {
   /// (Ahmed 2026-12-27). Null before pickup / after receipt.
   final String? branchConfirmationCode;
 
+  /// Backend `updated_at` when sent — the stale-copy guard: a
+  /// list response that started before verify-pickup must not
+  /// overwrite the weighed copy it lands after.
+  final DateTime? updatedAt;
+
   /// Pickup confirmed and heading to the source branch: the
   /// details screen is a read-only summary, never the stages.
   bool get isCollectedPickup =>
@@ -250,7 +317,7 @@ class DeliveryTask {
       shipmentPriceRial: shipmentPriceRial ?? other.shipmentPriceRial,
       deliveryFeeRial: deliveryFeeRial ?? other.deliveryFeeRial,
       totalWeightKg: totalWeightKg ?? other.totalWeightKg,
-      parcels: parcels.isNotEmpty ? parcels : other.parcels,
+      parcels: _mergedParcels(parcels, other.parcels),
       parcelsCount: parcelsCount ?? other.parcelsCount,
       notes: pick(notes, other.notes),
       // The verify-pickup response shipment may not carry the
@@ -259,8 +326,68 @@ class DeliveryTask {
       branchConfirmationCode: status == ShipmentStatus.toSourceBranch
           ? pick(branchConfirmationCode, other.branchConfirmationCode)
           : null,
+      updatedAt: updatedAt ?? other.updatedAt,
     );
   }
+
+  /// Parcels of two copies of the same task, merged by id: the
+  /// weighed/verified knowledge of either copy survives, so a
+  /// detail/list copy that predates weighing never erases the
+  /// parcel weights the courier already recorded.
+  static List<DeliveryParcel> _mergedParcels(
+    List<DeliveryParcel> mine,
+    List<DeliveryParcel> theirs,
+  ) {
+    if (mine.isEmpty) return theirs;
+    if (theirs.isEmpty) return mine;
+    final byId = {for (final p in theirs) p.id: p};
+    final merged = [
+      for (final p in mine)
+        byId.containsKey(p.id) ? p.mergedWith(byId[p.id]!) : p,
+    ];
+    final mineIds = {for (final p in mine) p.id};
+    merged.addAll(theirs.where((p) => !mineIds.contains(p.id)));
+    return merged;
+  }
+
+  /// Whether this copy is a later state of the same shipment than
+  /// [other]: a further-along status, a newer backend timestamp,
+  /// or recorded weight/price/parcel weights where the other
+  /// copy still has none. The stale-merge guard shared by the
+  /// task store and the details screen.
+  bool isNewerThan(DeliveryTask other) {
+    if (other.id != id) return false;
+    final rankMine = _statusRank(status);
+    final rankTheirs = _statusRank(other.status);
+    if (rankMine != rankTheirs) return rankMine > rankTheirs;
+    final a = updatedAt;
+    final b = other.updatedAt;
+    if (a != null && b != null && a != b) return a.isAfter(b);
+    if (totalWeightKg != null && other.totalWeightKg == null) return true;
+    if (totalPriceRial != null && other.totalPriceRial == null) return true;
+    final weighedMine = parcels.where((p) => p.weightKg != null).length;
+    final weighedTheirs = other.parcels.where((p) => p.weightKg != null).length;
+    if (weighedMine > weighedTheirs) return true;
+    if (branchConfirmationCode != null &&
+        other.branchConfirmationCode == null) {
+      return true;
+    }
+    return false;
+  }
+
+  static int _statusRank(ShipmentStatus status) => switch (status) {
+    ShipmentStatus.awaitingPickup => 0,
+    ShipmentStatus.toSourceBranch => 1,
+    ShipmentStatus.atSourceBranch => 2,
+    ShipmentStatus.inTransit => 3,
+    ShipmentStatus.atDestinationBranch => 4,
+    ShipmentStatus.outForDelivery => 5,
+    ShipmentStatus.delivered => 6,
+    ShipmentStatus.cancelled => 6,
+    // On hold can be entered and left; without a timestamp it
+    // proves nothing about which copy is later.
+    ShipmentStatus.onHold => 0,
+  };
 
   /// The party the courier contacts on this leg: the SENDER on a
   /// pickup task, the RECIPIENT on a delivery task. The pickup
@@ -281,6 +408,14 @@ class DeliveryTask {
 
   int get parcelCount =>
       parcels.isNotEmpty ? parcels.length : (parcelsCount ?? 0);
+
+  /// Whether the parcel count is actually known — a shipment
+  /// always has parcels, so an unknown count must read
+  /// «غير متوفر بعد», never a fabricated «0 طرد».
+  bool get parcelCountKnown => parcels.isNotEmpty || parcelsCount != null;
+
+  String parcelCountLabelFor(AppLocalizations l10n) =>
+      parcelCountKnown ? l10n.parcelsCount(parcelCount) : 'غير متوفر بعد';
 
   bool get hasCoordinates =>
       latitude != null &&
@@ -336,9 +471,12 @@ class DeliveryTask {
     'delivery_fee': deliveryFeeRial,
     'total_weight': totalWeightKg,
     'parcels': [for (final p in parcels) p.toJson()],
-    'parcels_count': parcelsCount ?? parcels.length,
+    // Never an invented 0: unknown count stays null in the cache.
+    'parcels_count':
+        parcelsCount ?? (parcels.isNotEmpty ? parcels.length : null),
     'notes': notes,
     'branch_confirmation_code': branchConfirmationCode,
+    'updated_at': updatedAt?.toIso8601String(),
   };
 
   /// Labeled route, each branch named by its role so the two are
@@ -367,21 +505,23 @@ class DeliveryTask {
   }
 
   /// «4,500 ريال», or «لم يحسب بعد» while the price is unknown.
-  /// The price exists only after an actual weight, so a price
-  /// without a weight is never shown.
+  /// A real backend price is shown even when this copy carries
+  /// no weight (e.g. a flat same-city price, or a response that
+  /// priced the shipment without echoing the weight) — a missing
+  /// weight never hides a calculated price.
   String totalPriceLabelFor(AppLocalizations l10n) {
     final price = totalPriceRial;
-    if (price == null || price <= 0 || totalWeightKg == null) {
+    if (price == null || price <= 0) {
       return l10n.priceNotCalculatedYet;
     }
     return l10n.rialValue(_groupThousands(price));
   }
 
-  /// Final price — null («لم يحسب بعد») while unweighed or when
-  /// no positive total was sent; a weighed shipment never shows 0.
+  /// Final price — null («لم يحسب بعد») only when no positive
+  /// total was sent; never a fabricated 0.
   int? get totalFeeRial {
     final price = totalPriceRial;
-    if (price == null || price <= 0 || totalWeightKg == null) return null;
+    if (price == null || price <= 0) return null;
     return price;
   }
 
@@ -533,8 +673,24 @@ class DeliveryTask {
         ? Map<String, dynamic>.from(schedule)
         : null;
 
+    // Total weight: multi-key, decimal-string tolerant; when the
+    // shipment total is absent but EVERY parcel carries a real
+    // weight, the parcel sum IS the total. A partial parcel sum
+    // is never dressed as the total («لم يوزن بعد» instead).
+    final totalWeight =
+        _firstPositive(json, const [
+          'total_weight',
+          'actual_weight',
+          'total_weight_kg',
+          'weight',
+          'shipment_weight',
+        ]) ??
+        (parcels.isNotEmpty && parcels.every((p) => p.weightKg != null)
+            ? roundWeightKg(parcels.fold(0.0, (sum, p) => sum + p.weightKg!))
+            : null);
+
     return DeliveryTask(
-      id: (json['id'] as num?)?.toInt() ?? 0,
+      id: parseBackendInt(json['id']) ?? 0,
       trackingNumber: json['tracking_number']?.toString() ?? '',
       status:
           ShipmentStatus.fromValue(json['status']) ??
@@ -561,16 +717,22 @@ class DeliveryTask {
         json['shipment_price'] ?? json['shipping_price'],
       ),
       deliveryFeeRial: _nonNegativeRial(
-        json['delivery_price'] ?? json['delivery_fee'],
+        json['delivery_price'] ??
+            json['delivery_fee'] ??
+            json['home_delivery_fee'] ??
+            json['delivery_charge'],
       ),
-      totalWeightKg: _positiveOrNull(json['total_weight']),
+      totalWeightKg: totalWeight,
       parcels: parcels,
-      parcelsCount: (json['parcels_count'] as num?)?.toInt(),
+      parcelsCount: parseBackendInt(
+        json['parcels_count'] ?? json['parcel_count'] ?? json['parcelsCount'],
+      ),
       notes: json['notes']?.toString(),
       branchConfirmationCode: () {
         final code = json['branch_confirmation_code']?.toString().trim();
         return (code == null || code.isEmpty) ? null : code;
       }(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
     );
   }
 }
@@ -621,7 +783,16 @@ class CourierTaskPage {
 double? _positiveOrNull(Object? value) {
   final number = _asDouble(value);
   if (number == null || number <= 0) return null;
-  return number;
+  return roundWeightKg(number);
+}
+
+/// First real (> 0) weight among [keys], decimal-string tolerant.
+double? _firstPositive(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = _positiveOrNull(json[key]);
+    if (value != null) return value;
+  }
+  return null;
 }
 
 String _groupThousands(int value) {
@@ -646,11 +817,7 @@ double? _firstDouble(Map<String, dynamic> json, List<String> keys) {
 
 /// Numbers may arrive as JSON numbers or numeric strings depending
 /// on the backend cast — accept both, keep null as null.
-double? _asDouble(Object? value) => switch (value) {
-  num n => n.toDouble(),
-  String s => double.tryParse(s.trim()),
-  _ => null,
-};
+double? _asDouble(Object? value) => parseBackendDouble(value);
 
 int? _asRial(Object? value) => _asDouble(value)?.round();
 

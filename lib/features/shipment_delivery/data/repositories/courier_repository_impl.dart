@@ -24,16 +24,29 @@ class CourierRepositoryImpl implements CourierRepository {
   @override
   Future<Result<ShipmentPriceBreakdown>> pricePreview(
     DeliveryTask task,
-    double actualWeightKg,
-  ) => _guard(() => _remote.pricePreview(task, actualWeightKg));
+    double actualWeightKg, {
+    List<ParcelWeightEntry>? parcelWeights,
+  }) => _guard(
+    () => _remote.pricePreview(
+      task,
+      actualWeightKg,
+      parcelWeights: parcelWeights,
+    ),
+  );
 
   @override
   Future<Result<PickupVerificationResult>> verifyPickup(
     int id,
     String code, {
     double? actualWeightKg,
+    List<ParcelWeightEntry>? parcelWeights,
   }) => _guard(
-    () => _remote.verifyPickup(id, code, actualWeightKg: actualWeightKg),
+    () => _remote.verifyPickup(
+      id,
+      code,
+      actualWeightKg: actualWeightKg,
+      parcelWeights: parcelWeights,
+    ),
   );
 
   @override

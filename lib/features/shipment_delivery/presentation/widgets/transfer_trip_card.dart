@@ -48,7 +48,13 @@ class TransferTripCard extends StatelessWidget {
                     borderRadius: AppRadius.borderPill,
                   ),
                   child: Text(
-                    trip.isInProgress ? 'قيد الإنجاز' : 'غير منجزة',
+                    trip.isDone
+                        ? 'منجزة'
+                        : trip.isCancelled
+                        ? 'ملغاة'
+                        : trip.isInProgress
+                        ? 'قيد الإنجاز'
+                        : 'غير منجزة',
                     style: theme.labelMedium?.copyWith(
                       color: trip.isInProgress
                           ? AppColors.primary
@@ -77,15 +83,39 @@ class TransferTripCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text('${trip.shipmentCount} شحنة'),
+                const SizedBox(width: AppSpacing.md),
+                Icon(
+                  Icons.scale_outlined,
+                  size: 18,
+                  color: context.colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(child: Text(trip.totalWeightLabel)),
                 const Spacer(),
                 Text(
-                  trip.isInProgress
+                  trip.isDone
+                      ? 'تم تسليمها لفرع التسليم'
+                      : trip.isCancelled
+                      ? 'أُلغيت هذه الرحلة'
+                      : trip.isInProgress
                       ? 'في طريقها إلى فرع التسليم'
                       : 'بانتظار تسليم أمين مخزن فرع الاستلام',
                   style: theme.bodySmall?.copyWith(
                     color: context.colors.onSurfaceVariant,
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Icon(
+                  Icons.inventory_2_outlined,
+                  size: 18,
+                  color: context.colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text('إجمالي الطرود: ${trip.totalParcelsLabel}'),
               ],
             ),
           ],

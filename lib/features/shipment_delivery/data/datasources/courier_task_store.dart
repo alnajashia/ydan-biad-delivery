@@ -31,6 +31,7 @@ class CourierTaskStore {
   Set<int> _inProgress = {};
   Set<int> _completed = {};
   List<DeliveryTask> _cached = [];
+  List<BranchTransferTripTask> _cachedTrips = [];
   bool _loaded = false;
 
   /// Ids the backend's live list returned on the last merge; null
@@ -44,6 +45,8 @@ class CourierTaskStore {
   Set<int> get inProgressIds => Set.unmodifiable(_inProgress);
   Set<int> get completedIds => Set.unmodifiable(_completed);
   List<DeliveryTask> get cachedTasks => List.unmodifiable(_cached);
+  List<BranchTransferTripTask> get cachedTransferTrips =>
+      List.unmodifiable(_cachedTrips);
 
   bool isFavorite(int id) => _favorites.contains(id);
   bool isInProgress(int id) => _inProgress.contains(id);
@@ -77,39 +80,15 @@ class CourierTaskStore {
     final cachedById = {for (final t in _cached) t.id: t};
     final mergedLive = [
       for (final t in live)
-        if (cachedById[t.id] != null && _isNewer(cachedById[t.id]!, t))
+        if (cachedById[t.id] != null && cachedById[t.id]!.isNewerThan(t))
           cachedById[t.id]!.withFallbackFrom(t)
         else
-          t,
+          t.withFallbackFrom(cachedById[t.id] ?? t),
     ];
     final liveIds = {for (final t in live) t.id};
     final past = _cached.where((t) => !liveIds.contains(t.id));
     return [...mergedLive, ...past];
   }
-
-  /// Whether [a] is a later state of the same shipment than [b]:
-  /// a further-along status, or a recorded weight/price where the
-  /// other copy still has none.
-  static bool _isNewer(DeliveryTask a, DeliveryTask b) {
-    final rankA = _statusRank(a.status);
-    final rankB = _statusRank(b.status);
-    if (rankA != rankB) return rankA > rankB;
-    if (a.totalWeightKg != null && b.totalWeightKg == null) return true;
-    if (a.totalPriceRial != null && b.totalPriceRial == null) return true;
-    return false;
-  }
-
-  static int _statusRank(ShipmentStatus status) => switch (status) {
-    ShipmentStatus.awaitingPickup => 0,
-    ShipmentStatus.toSourceBranch => 1,
-    ShipmentStatus.atSourceBranch => 2,
-    ShipmentStatus.inTransit => 3,
-    ShipmentStatus.atDestinationBranch => 4,
-    ShipmentStatus.outForDelivery => 5,
-    ShipmentStatus.delivered => 6,
-    ShipmentStatus.onHold => -1,
-    ShipmentStatus.cancelled => -1,
-  };
 
   Future<void> load() async {
     if (_loaded) return;
@@ -117,6 +96,7 @@ class CourierTaskStore {
     _inProgress = _readIds(StorageKeys.courierInProgress);
     _completed = _readIds(StorageKeys.courierCompleted);
     _cached = _readCachedTasks();
+    _cachedTrips = _readCachedTrips();
     _loaded = true;
     // Heal state written by older versions: a collected pickup was
     // marked completed at pickup confirmation, but it is in the
@@ -179,7 +159,7 @@ class CourierTaskStore {
   }
 
   /// Merges freshly fetched tasks into the cache and persists the
-  /// bounded list. Per id the NEWEST copy wins (see [_isNewer]):
+  /// bounded list. Per id the NEWEST copy wins (see [DeliveryTask.isNewerThan]):
   /// a stale unweighed list copy landing after verify-pickup must
   /// not erase the recorded weight/price from the courier's own
   /// list (item 35); whichever copy wins is filled with the
@@ -191,7 +171,7 @@ class CourierTaskStore {
       final existing = byId[t.id];
       byId[t.id] = existing == null
           ? t
-          : _isNewer(existing, t)
+          : existing.isNewerThan(t)
           ? existing.withFallbackFrom(t)
           : t.withFallbackFrom(existing);
     }
@@ -201,6 +181,59 @@ class CourierTaskStore {
     await _cache.setString(
       StorageKeys.courierCachedTasks,
       jsonEncode([for (final t in _cached) t.toJson()]),
+    );
+  }
+
+  /// Live transfer trips merged with the local history: active
+  /// trips from the backend plus past trips kept on-device. A
+  /// trip that was in the courier's custody (`in_progress`) and
+  /// left a COMPLETE live list was confirmed by the destination
+  /// keeper — it becomes «منجزة» history, never vanishes. A
+  /// scheduled trip that left the list was cancelled/reassigned
+  /// before handover, so it is dropped, not marked done. A
+  /// stale live copy never overwrites a newer cached one.
+  List<BranchTransferTripTask> mergedTransferTrips(
+    List<BranchTransferTripTask> live, {
+    bool liveIsComplete = true,
+  }) {
+    final cachedById = {for (final t in _cachedTrips) t.id: t};
+    final mergedLive = [
+      for (final t in live)
+        if (cachedById[t.id] != null && cachedById[t.id]!.isNewerThan(t))
+          cachedById[t.id]!
+        else
+          t,
+    ];
+    final liveIds = {for (final t in live) t.id};
+    final past = <BranchTransferTripTask>[];
+    for (final t in _cachedTrips) {
+      if (liveIds.contains(t.id)) continue;
+      if (t.isDone || t.isCancelled) {
+        past.add(t);
+      } else if (liveIsComplete && t.isInProgress) {
+        past.add(t.asCompleted());
+      } else if (!liveIsComplete) {
+        // An incomplete page proves nothing about absence.
+        past.add(t);
+      }
+      // Scheduled + absent from a complete list: dropped.
+    }
+    return [...mergedLive, ...past];
+  }
+
+  /// Persists the merged trip list (live + history), bounded like
+  /// the task cache, newest first.
+  Future<void> cacheTransferTrips(
+    List<BranchTransferTripTask> live, {
+    bool liveIsComplete = true,
+  }) async {
+    await load();
+    final merged = mergedTransferTrips(live, liveIsComplete: liveIsComplete);
+    merged.sort((a, b) => b.id.compareTo(a.id));
+    _cachedTrips = merged.take(maxCachedTasks).toList();
+    await _cache.setString(
+      StorageKeys.courierCachedTransferTrips,
+      jsonEncode([for (final t in _cachedTrips) t.toJson()]),
     );
   }
 
@@ -214,6 +247,24 @@ class CourierTaskStore {
       }
     } catch (_) {}
     return {};
+  }
+
+  List<BranchTransferTripTask> _readCachedTrips() {
+    final raw = _cache.getString(StorageKeys.courierCachedTransferTrips);
+    if (raw == null) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map(
+              (e) =>
+                  BranchTransferTripTask.fromJson(Map<String, dynamic>.from(e)),
+            )
+            .toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   List<DeliveryTask> _readCachedTasks() {

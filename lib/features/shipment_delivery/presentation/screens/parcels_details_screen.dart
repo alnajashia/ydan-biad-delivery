@@ -34,7 +34,7 @@ class ParcelsDetailsScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '${l10n.parcelsCountLabel}: ${l10n.parcelsCount(task.parcelCount)}'
+            '${l10n.parcelsCountLabel}: ${task.parcelCountLabelFor(l10n)}'
             ' — ${l10n.totalWeight}: ${task.totalWeightLabelFor(l10n)}'
             ' — ${l10n.totalLabel}: ${task.totalPriceLabelFor(l10n)}',
             textAlign: TextAlign.center,

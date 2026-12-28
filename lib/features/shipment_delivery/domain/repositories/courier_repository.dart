@@ -22,8 +22,9 @@ abstract interface class CourierRepository {
   /// surfaces as a plain-Arabic pending message on the screen.
   Future<Result<ShipmentPriceBreakdown>> pricePreview(
     DeliveryTask task,
-    double actualWeightKg,
-  );
+    double actualWeightKg, {
+    List<ParcelWeightEntry>? parcelWeights,
+  });
 
   /// Verify the sender's pickup code for a pickup task, sending
   /// the courier-weighed total [actualWeightKg] so the backend
@@ -33,6 +34,7 @@ abstract interface class CourierRepository {
     int id,
     String code, {
     double? actualWeightKg,
+    List<ParcelWeightEntry>? parcelWeights,
   });
 
   /// Mark a delivery task as out for delivery.
