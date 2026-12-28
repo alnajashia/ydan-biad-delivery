@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_delivery/core/errors/failure.dart';
 import 'package:ydan_biad_delivery/core/network/api_client.dart';
 import 'package:ydan_biad_delivery/core/utils/result.dart';
+import 'package:ydan_biad_delivery/core/widgets/otp_code_field.dart';
 import 'package:ydan_biad_delivery/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:ydan_biad_delivery/features/auth/domain/entities/app_user.dart';
 import 'package:ydan_biad_delivery/features/auth/domain/repositories/auth_repository.dart';
@@ -220,9 +221,17 @@ void main() {
       // Both password fields carry the eye toggle.
       expect(find.byIcon(Icons.visibility_off), findsNWidgets(2));
 
-      await tester.enterText(find.byType(TextFormField).at(0), '123456');
-      await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
-      await tester.enterText(find.byType(TextFormField).at(2), 'different-1');
+      // The SMS code is six digit boxes; the two password fields
+      // are the remaining text form fields.
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(OtpCodeField),
+          matching: find.byType(TextField),
+        ),
+        '123456',
+      );
+      await tester.enterText(find.byType(TextFormField).at(0), 'new-secret-1');
+      await tester.enterText(find.byType(TextFormField).at(1), 'different-1');
       // The phone-verification animation lengthens the form;
       // scroll the submit button into view like a user would.
       await tester.ensureVisible(find.text('تعيين كلمة المرور الجديدة'));
@@ -232,7 +241,7 @@ void main() {
       expect(find.text('كلمتا المرور غير متطابقتين'), findsOneWidget);
       expect(repo.calls, hasLength(1));
 
-      await tester.enterText(find.byType(TextFormField).at(2), 'new-secret-1');
+      await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
       // The phone-verification animation lengthens the form;
       // scroll the submit button into view like a user would.
       await tester.ensureVisible(find.text('تعيين كلمة المرور الجديدة'));

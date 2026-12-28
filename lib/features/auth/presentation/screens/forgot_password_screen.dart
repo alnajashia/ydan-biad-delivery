@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/errors/error_messages.dart';
@@ -11,6 +10,7 @@ import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/otp_code_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../widgets/password_form_widgets.dart';
 import '../widgets/retry_countdown.dart';
@@ -78,7 +78,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
   bool get _canReset =>
       !_saved &&
-      _code.text.trim().isNotEmpty &&
+      _code.text.trim().length == 6 &&
       _newPassword.text.isNotEmpty &&
       _confirmPassword.text.isNotEmpty;
 
@@ -158,7 +158,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final errors = <String, String>{};
     if (code.isEmpty) {
       errors['code'] = l10n.smsCodeRequired;
-    } else if (!RegExp(r'^\d{4,8}$').hasMatch(code)) {
+    } else if (!RegExp(r'^\d{6}$').hasMatch(code)) {
       errors['code'] = l10n.smsCodeInvalid;
     }
     if (_newPassword.text.isEmpty) {
@@ -303,16 +303,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  AppTextField(
+                  OtpCodeField(
                     label: l10n.smsCodeLabel,
                     controller: _code,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    prefixIcon: Icons.sms_outlined,
-                    maxLength: 8,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    length: 6,
                     enabled: !_submitting,
-                    validator: (_) => _fieldErrors['code'],
+                    errorText: _fieldErrors['code'],
                     onChanged: (_) => _clearFieldError('code'),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -350,7 +346,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     label: retryBlocked
                         ? ErrorMessages.retryAfter(retrySecondsLeft)
                         : l10n.resetPasswordButton,
-                    height: 52,
+                    height: 56,
                     isLoading: _submitting,
                     onPressed: _submitting || retryBlocked || !_canReset
                         ? null

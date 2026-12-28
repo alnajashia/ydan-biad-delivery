@@ -251,7 +251,7 @@ class FakeCourierRepository implements CourierRepository {
     verifyPickupCode = code;
     verifyPickupActualWeightKg = actualWeightKg;
     verifyPickupParcelWeights = parcelWeights;
-    if (code != '1234') {
+    if (code != '123456') {
       return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
     }
     return Success(
@@ -276,7 +276,7 @@ class FakeCourierRepository implements CourierRepository {
   Future<Result<DeliveryTask>> verifyDelivery(int id, String code) async {
     verifyDeliveryId = id;
     verifyDeliveryCode = code;
-    if (code != '4321') {
+    if (code != '654321') {
       return const ResultFailure(ServerFailure('رمز التحقق غير صحيح'));
     }
     return Success(deliveryTask(status: 'delivered'));
