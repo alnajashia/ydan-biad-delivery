@@ -449,9 +449,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: DeliveryCard(
                       child: Text(
-                        'لا توجد طرود مسجلة على هذه الشحنة بعد. حدّث '
-                        'الصفحة، وإن استمرت المشكلة تواصل مع إدارة '
-                        'الفرع قبل تأكيد الاستلام.',
+                        'لا توجد طرود مسجلة على هذه الشحنة بعد',
                         style: context.textTheme.bodyMedium?.copyWith(
                           color: context.colors.onSurfaceVariant,
                         ),
@@ -627,8 +625,7 @@ class _BranchCodeCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'هذا هو نفس رمز العميل. اعطه لموظف الفرع عند تسليم الشحنة، '
-            'ولا حاجة لإعادة مراحل الاستلام — الشحنة في عهدتك الآن.',
+            'هذا هو نفس رمز العميل',
             style: theme.bodySmall?.copyWith(
               color: context.colors.onSurfaceVariant,
             ),

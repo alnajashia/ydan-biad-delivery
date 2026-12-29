@@ -89,10 +89,8 @@ class _LocationScreenState extends State<LocationScreen> {
                     Expanded(
                       child: Text(
                         _addressQuery.isEmpty
-                            ? 'لا يوجد موقع محدد لهذا العنوان بعد — '
-                                  'اتصل بالعميل لمعرفة مكانه'
-                            : 'لم يحدد العميل نقطة على الخريطة — '
-                                  'يمكنك عرض عنوانه المكتوب على الخريطة',
+                            ? 'لا يوجد موقع محدد لهذا العنوان بعد'
+                            : 'لم يحدد العميل نقطة على الخريطة',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: context.colors.onSurfaceVariant,
                         ),
@@ -148,7 +146,7 @@ class _LocationScreenState extends State<LocationScreen> {
                 ),
               if (task.addressCity.isEmpty && task.addressDetails.isEmpty)
                 Text(
-                  'العنوان غير مكتوب — اتصل بالعميل لمعرفة مكانه',
+                  'العنوان غير مكتوب',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: context.colors.onSurfaceVariant,
                   ),

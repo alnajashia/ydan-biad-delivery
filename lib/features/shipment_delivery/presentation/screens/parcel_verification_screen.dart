@@ -71,9 +71,7 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
         if (total == 0)
           DeliveryCard(
             child: Text(
-              'لا توجد طرود مسجلة على هذه الشحنة بعد، لذلك لا يمكن '
-              'التحقق من الطرود. حدّث الصفحة، وإن استمرت المشكلة '
-              'تواصل مع إدارة الفرع قبل تأكيد الاستلام.',
+              'لا توجد طرود مسجلة على هذه الشحنة بعد',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: context.colors.onSurfaceVariant,
               ),

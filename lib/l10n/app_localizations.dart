@@ -149,19 +149,19 @@ abstract class AppLocalizations {
   /// No description provided for @senderPhoneMissing.
   ///
   /// In ar, this message translates to:
-  /// **'رقم هاتف المرسل غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه'**
+  /// **'رقم هاتف المرسل غير متوفر'**
   String get senderPhoneMissing;
 
   /// No description provided for @recipientPhoneMissing.
   ///
   /// In ar, this message translates to:
-  /// **'رقم هاتف المستلم غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه'**
+  /// **'رقم هاتف المستلم غير متوفر'**
   String get recipientPhoneMissing;
 
   /// No description provided for @phoneNumberInvalid.
   ///
   /// In ar, this message translates to:
-  /// **'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع'**
+  /// **'رقم الهاتف غير صحيح'**
   String get phoneNumberInvalid;
 
   /// No description provided for @codeLabel.
@@ -275,25 +275,25 @@ abstract class AppLocalizations {
   /// No description provided for @emptyAssignedTasks.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد مهام مسندة إليك'**
+  /// **'لا توجد مهام بعد'**
   String get emptyAssignedTasks;
 
   /// No description provided for @emptyDeliveryTasks.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد مهام توصيل مسندة إليك حالياً'**
+  /// **'لا توجد مهام توصيل بعد'**
   String get emptyDeliveryTasks;
 
   /// No description provided for @emptyNotifications.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد إشعارات حالياً'**
+  /// **'لا توجد إشعارات بعد'**
   String get emptyNotifications;
 
   /// No description provided for @emptyPickupTasks.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد مهام استلام مسندة إليك حالياً'**
+  /// **'لا توجد مهام استلام بعد'**
   String get emptyPickupTasks;
 
   /// No description provided for @favoritesEmpty.
@@ -371,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeNoCurrentTask.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد مهمة تعمل عليها حالياً'**
+  /// **'لا توجد مهمة حالية'**
   String get homeNoCurrentTask;
 
   /// No description provided for @homeRemainingTasks.
@@ -821,7 +821,7 @@ abstract class AppLocalizations {
   /// No description provided for @sameCodeNote.
   ///
   /// In ar, this message translates to:
-  /// **'هذا هو نفس رمز الاستلام الذي أعطاك إياه المرسل — أعطه لموظف الفرع عند تسليم الشحنة'**
+  /// **'هذا هو نفس رمز الاستلام'**
   String get sameCodeNote;
 
   /// No description provided for @senderBranchLabel.

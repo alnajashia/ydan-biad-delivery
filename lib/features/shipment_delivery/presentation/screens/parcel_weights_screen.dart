@@ -131,9 +131,7 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
         if (widget.task.parcels.isEmpty)
           DeliveryCard(
             child: Text(
-              'لا توجد طرود مسجلة على هذه الشحنة بعد، لذلك لا يمكن '
-              'إدخال أوزان الطرود. حدّث الصفحة، وإن استمرت المشكلة '
-              'تواصل مع إدارة الفرع قبل تأكيد الاستلام.',
+              'لا توجد طرود مسجلة على هذه الشحنة بعد',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: context.colors.onSurfaceVariant,
               ),
