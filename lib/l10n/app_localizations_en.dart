@@ -139,6 +139,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterNotDone => 'Not done';
 
   @override
+  String get filterOnHold => 'On hold';
+
+  @override
   String get finalPrice => 'Final price';
 
   @override
@@ -406,7 +409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sameCodeNote => 'This is the same pickup code';
 
   @override
-  String get senderBranchLabel => 'Pickup branch';
+  String get senderBranchLabel => 'Sending branch';
 
   @override
   String get shipmentNumber => 'Shipment no.';
@@ -445,7 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusAtDestinationBranch => 'At the delivery branch';
 
   @override
-  String get statusAtSourceBranch => 'At the pickup branch';
+  String get statusAtSourceBranch => 'At the sending branch';
 
   @override
   String get statusCancelled => 'Cancelled';
@@ -457,7 +460,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusOnHold => 'On hold';
 
   @override
-  String get statusToSourceBranch => 'On its way to the pickup branch';
+  String get statusToSourceBranch => 'On its way to the sending branch';
 
   @override
   String get statusLabel => 'Status';

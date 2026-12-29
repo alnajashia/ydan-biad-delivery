@@ -58,8 +58,8 @@ enum UserStatus {
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
   awaitingPickup('awaiting_pickup', 'عند المرسل'),
-  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الاستلام'),
-  atSourceBranch('at_source_branch', 'في فرع الاستلام'),
+  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
+  atSourceBranch('at_source_branch', 'في فرع الإرسال'),
   inTransit('in_transit', 'في الطريق إلى فرع التسليم'),
   atDestinationBranch('at_destination_branch', 'في فرع التسليم'),
   outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
@@ -90,7 +90,7 @@ enum CourierTaskKind {
 }
 
 /// The courier's own task states, in the owner's words (برومبت
-/// الموصّل): «غير منجزة، منجزة، قيد الإنجاز».
+/// الموصّل): «لم تُنجز، منجزة، قيد الإنجاز».
 ///
 /// The backend has no task-state field (spec §4 gap D): a task's
 /// state is derived from its shipment status plus the courier's
@@ -98,8 +98,9 @@ enum CourierTaskKind {
 /// «بدء مهمة الاستلام/التوصيل» and is stored on-device; «منجزة»
 /// is the pickup/delivery verification succeeding.
 enum CourierTaskState {
-  notDone('not_done', 'غير منجزة'),
+  notDone('not_done', 'لم تُنجز'),
   inProgress('in_progress', 'قيد الإنجاز'),
+  onHold('on_hold', 'معلقة'),
   done('done', 'منجزة');
 
   const CourierTaskState(this.value, this.label);
@@ -129,11 +130,12 @@ CourierTaskState courierTaskStateFor(
   bool completed = false,
   bool leftLiveList = false,
 }) {
+  // «معلقة» is its own state whatever the local progress says;
+  // it leaves only by «استئناف» back to `previous_status`.
+  if (status == ShipmentStatus.onHold) return CourierTaskState.onHold;
   if (leftLiveList && completed) return CourierTaskState.done;
   return switch (status) {
-    ShipmentStatus.awaitingPickup ||
-    ShipmentStatus.atDestinationBranch ||
-    ShipmentStatus.onHold =>
+    ShipmentStatus.awaitingPickup || ShipmentStatus.atDestinationBranch =>
       inProgress ? CourierTaskState.inProgress : CourierTaskState.notDone,
     // In the courier's custody on the way to the branch: in
     // progress until branch receipt removes it from his list.
@@ -145,6 +147,8 @@ CourierTaskState courierTaskStateFor(
     ShipmentStatus.inTransit ||
     ShipmentStatus.delivered ||
     ShipmentStatus.cancelled => CourierTaskState.done,
+    // Handled above; kept so the switch stays exhaustive.
+    ShipmentStatus.onHold => CourierTaskState.onHold,
   };
 }
 
@@ -157,6 +161,9 @@ bool isCurrentTaskStatus(ShipmentStatus status) => switch (status) {
   ShipmentStatus.awaitingPickup ||
   ShipmentStatus.toSourceBranch ||
   ShipmentStatus.atDestinationBranch ||
-  ShipmentStatus.outForDelivery => true,
+  ShipmentStatus.outForDelivery ||
+  // A held task stays the carrier's current task so he can
+  // resume it; it is never done by absence.
+  ShipmentStatus.onHold => true,
   _ => false,
 };

@@ -1,3 +1,4 @@
+import '../../../../core/reference/reference_data.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/number_parsing.dart';
 
@@ -33,14 +34,18 @@ class BranchTransferTripTask {
     this.weighedShipmentsCount,
     this.unweighedShipmentsCount,
     this.updatedAt,
+    this.previousStatus,
+    this.heldAt,
+    this.holdReason,
   });
 
   final int id;
   final String tripNumber;
 
-  /// Raw backend trip status: scheduled | in_progress | completed
-  /// | cancelled. A trip that left the courier's live list while
-  /// in his custody is kept locally as completed (history).
+  /// Raw backend trip status: scheduled | in_progress | on_hold
+  /// | completed | cancelled. A trip that left the courier's
+  /// live list while in his custody is kept locally as
+  /// completed (history) — a held trip never is.
   final String status;
   final String sourceBranchName;
   final String destinationBranchName;
@@ -64,15 +69,43 @@ class BranchTransferTripTask {
   final int? unweighedShipmentsCount;
   final DateTime? updatedAt;
 
+  /// Hold record while «معلقة» (`on_hold`): the raw status it
+  /// returns to on resume, when held, optional reason.
+  final String? previousStatus;
+  final DateTime? heldAt;
+  final String? holdReason;
+
   /// Trip number for display — never the database id.
   String get displayTripNumber => tripNumber.trim().isNotEmpty
       ? tripNumber.trim()
       : 'رقم الرحلة غير متوفر بعد';
 
+  bool get isScheduled => status == 'scheduled';
   bool get isInProgress => status == 'in_progress';
+  bool get isOnHold => status == 'on_hold';
   bool get isDone => status == 'completed';
   bool get isCancelled => status == 'cancelled';
   bool get isActive => !isDone && !isCancelled;
+
+  /// «تعليق» only while «لم تُنجز» / «قيد الإنجاز»; «استئناف»
+  /// only while «معلقة».
+  bool get canHold => isScheduled || isInProgress;
+  bool get canResume => isOnHold;
+
+  /// The owner's state label for this trip: the reference
+  /// payload's task label when cached, else the built-in words
+  /// (لم تُنجز / قيد الإنجاز / منجزة / ملغاة / معلقة).
+  String get statusLabel =>
+      ReferenceLabels.task(status) ??
+      (isDone
+          ? 'منجزة'
+          : isCancelled
+          ? 'ملغاة'
+          : isOnHold
+          ? 'معلقة'
+          : isInProgress
+          ? 'قيد الإنجاز'
+          : 'لم تُنجز');
   int get shipmentCount => shipmentsCount ?? shipments.length;
 
   /// Shipments whose weight is still unknown, from the backend
@@ -170,6 +203,15 @@ class BranchTransferTripTask {
   /// local cache against a stale list response landing late.
   bool isNewerThan(BranchTransferTripTask other) {
     if (other.id != id) return false;
+    // Hold/resume moves sideways: timestamps decide.
+    if (isOnHold != other.isOnHold) {
+      final mineAt = heldAt ?? updatedAt;
+      final theirsAt = other.heldAt ?? other.updatedAt;
+      if (mineAt != null && theirsAt != null && mineAt != theirsAt) {
+        return mineAt.isAfter(theirsAt);
+      }
+      if (isOnHold && heldAt != null && theirsAt == null) return true;
+    }
     final mine = _statusRank(status);
     final theirs = _statusRank(other.status);
     if (mine != theirs) return mine > theirs;
@@ -183,6 +225,7 @@ class BranchTransferTripTask {
 
   static int _statusRank(String status) => switch (status) {
     'scheduled' => 0,
+    'on_hold' => 1,
     'in_progress' => 1,
     'completed' => 2,
     'cancelled' => 2,
@@ -214,6 +257,9 @@ class BranchTransferTripTask {
     'shipments': [for (final s in shipments) s.toJson()],
     'transfer_code': transferCode,
     'updated_at': updatedAt?.toIso8601String(),
+    'previous_status': previousStatus,
+    'held_at': heldAt?.toIso8601String(),
+    'hold_reason': holdReason,
   };
 
   factory BranchTransferTripTask.fromJson(Map<String, dynamic> json) {
@@ -282,6 +328,15 @@ class BranchTransferTripTask {
         json['unweighed_shipments_count'],
       ),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+      previousStatus: () {
+        final v = json['previous_status']?.toString().trim();
+        return (v == null || v.isEmpty) ? null : v;
+      }(),
+      heldAt: DateTime.tryParse(json['held_at']?.toString() ?? ''),
+      holdReason: () {
+        final v = json['hold_reason']?.toString().trim();
+        return (v == null || v.isEmpty) ? null : v;
+      }(),
     );
   }
 }

@@ -136,7 +136,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get filterInProgress => 'قيد الإنجاز';
 
   @override
-  String get filterNotDone => 'غير منجزة';
+  String get filterNotDone => 'لم تُنجز';
+
+  @override
+  String get filterOnHold => 'معلقة';
 
   @override
   String get finalPrice => 'السعر النهائي';
@@ -407,7 +410,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sameCodeNote => 'هذا هو نفس رمز الاستلام';
 
   @override
-  String get senderBranchLabel => 'فرع الاستلام';
+  String get senderBranchLabel => 'فرع الإرسال';
 
   @override
   String get shipmentNumber => 'رقم الشحنة';
@@ -446,7 +449,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusAtDestinationBranch => 'في فرع التسليم';
 
   @override
-  String get statusAtSourceBranch => 'في فرع الاستلام';
+  String get statusAtSourceBranch => 'في فرع الإرسال';
 
   @override
   String get statusCancelled => 'ملغاة';
@@ -458,7 +461,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusOnHold => 'معلقة';
 
   @override
-  String get statusToSourceBranch => 'في طريقها إلى فرع الاستلام';
+  String get statusToSourceBranch => 'في طريقها إلى فرع الإرسال';
 
   @override
   String get statusLabel => 'الحالة';

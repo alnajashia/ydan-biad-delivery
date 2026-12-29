@@ -56,3 +56,28 @@ abstract interface class ApiClient {
     CancelToken? cancelToken,
   });
 }
+
+/// Result of a conditional GET (`If-None-Match`): either the fresh
+/// body with its new ETag, or [notModified] (304) meaning the
+/// caller's cached copy is still current.
+class ConditionalGetResult {
+  const ConditionalGetResult({required this.statusCode, this.data, this.etag});
+
+  final int statusCode;
+  final Object? data;
+  final String? etag;
+
+  bool get notModified => statusCode == 304;
+}
+
+/// Optional [ApiClient] capability: conditional GET for
+/// ETag-cached payloads (`GET /api/reference`). Kept separate so
+/// plain [ApiClient] fakes/implementations stay valid.
+abstract interface class ConditionalGetClient extends ApiClient {
+  Future<ConditionalGetResult> getConditional(
+    String path, {
+    String? ifNoneMatch,
+    bool public = false,
+    CancelToken? cancelToken,
+  });
+}

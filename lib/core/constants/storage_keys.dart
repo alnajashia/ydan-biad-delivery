@@ -11,6 +11,12 @@ abstract final class StorageKeys {
   static const String onboardingDone = 'app.onboarding_done';
   static const String cachedUser = 'cache.current_user';
 
+  // GET /api/reference cache: payload verbatim + its ETag/version,
+  // so status labels work offline and before login.
+  static const String referencePayload = 'cache.reference_payload';
+  static const String referenceEtag = 'cache.reference_etag';
+  static const String referenceVersion = 'cache.reference_version';
+
   // Courier local task state (no backend field exists for these):
   // favorites, tasks the courier started, tasks they completed,
   // and the last-seen copy of every task (the backend list only

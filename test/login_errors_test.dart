@@ -166,13 +166,20 @@ void main() {
     });
 
     test('suspended account: English backend gets the Arabic fallback', () {
-      for (final english in [
-        'Your account is suspended. Please contact the administration.',
-        'This account is not active.',
-      ]) {
-        final failure = mapLoginExceptionToFailure(_validation422(english));
-        expect(failure.message, 'حسابك موقوف، تواصل مع مدير النظام');
-      }
+      final suspended = mapLoginExceptionToFailure(
+        _validation422(
+          'Your account is suspended. Please contact the administration.',
+        ),
+      );
+      expect(suspended.message, 'حسابك موقوف، تواصل مع مدير النظام');
+      // Not-active is its own exact cause, never dressed as suspended.
+      final notActive = mapLoginExceptionToFailure(
+        _validation422('This account is not active.'),
+      );
+      expect(
+        notActive.message,
+        'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.',
+      );
       final forbidden = mapLoginExceptionToFailure(
         ForbiddenException(
           const ErrorModel(
@@ -181,7 +188,10 @@ void main() {
           ),
         ),
       );
-      expect(forbidden.message, 'حسابك موقوف، تواصل مع مدير النظام');
+      expect(
+        forbidden.message,
+        'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.',
+      );
     });
 
     test('pending activation: backend Arabic as-is, English translated', () {
@@ -205,7 +215,7 @@ void main() {
     test('network and timeout errors are Arabic', () {
       expect(
         mapLoginExceptionToFailure(const NoInternetException()).message,
-        'لا يوجد اتصال بالإنترنت، تحقق من الشبكة وحاول مجدداً.',
+        'غير متصل بالإنترنت',
       );
       expect(
         mapLoginExceptionToFailure(const RequestTimeoutException()).message,
@@ -328,7 +338,7 @@ void main() {
       );
       expect(
         mapLoginExceptionToFailure(const NoInternetException()).message,
-        'No internet connection. Please check your network and try again.',
+        'No internet connection.',
       );
     });
 

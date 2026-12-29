@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/reference/reference_data.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -14,6 +16,7 @@ import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
 import '../widgets/contact_actions.dart';
 import '../widgets/delivery_chrome.dart';
+import '../widgets/hold_reason_dialog.dart';
 import 'location_screen.dart';
 import 'parcel_details_screen.dart';
 import 'parcels_details_screen.dart';
@@ -64,6 +67,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
   bool _loading = true;
   String? _error;
   bool _busy = false;
+  bool _holdBusy = false;
   bool _opening = false;
   Set<int> _verifiedIds = {};
 
@@ -91,7 +95,9 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
     result.fold(
       (failure) => setState(() {
         _loading = false;
-        _error = failure.message;
+        // Offline: the task as last seen (list/cache seed) stays
+        // readable; only a real refusal replaces it with an error.
+        _error = failure is NetworkFailure ? null : failure.message;
       }),
       (task) {
         // A detail response that predates weighing (started
@@ -146,7 +152,7 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
 
   Future<void> _startPickupFlow() async {
     final task = _task;
-    // «بدء مهمة الاستلام»: غير منجزة → قيد الإنجاز (local record;
+    // «بدء مهمة الاستلام»: لم تُنجز → قيد الإنجاز (local record;
     // the backend has no task-state field).
     await _store?.markInProgress(task.id);
     if (!mounted) return;
@@ -251,6 +257,51 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
         await _store?.cacheTasks([updatedTask!]);
       }
       if (mounted) _finishToHome();
+    }
+  }
+
+  /// «تعليق»: «لم تُنجز» / «قيد الإنجاز» → «معلقة», optional
+  /// reason. Single-press: guarded here and by the button.
+  Future<void> _holdTask() async {
+    if (_holdBusy || !_task.canHold) return;
+    final reason = await showHoldReasonDialog(context);
+    if (reason == null || !mounted) return;
+    setState(() => _holdBusy = true);
+    final result = await _repository.holdTask(_task.id, reason: reason);
+    if (!mounted) return;
+    setState(() => _holdBusy = false);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    final updated = result.valueOrNull?.withFallbackFrom(_task);
+    if (updated != null) {
+      setState(() => _task = updated);
+      await _store?.cacheTasks([updated]);
+    }
+  }
+
+  /// «استئناف»: «معلقة» → its previous status.
+  Future<void> _resumeTask() async {
+    if (_holdBusy || !_task.canResume) return;
+    setState(() => _holdBusy = true);
+    final result = await _repository.resumeTask(_task.id);
+    if (!mounted) return;
+    setState(() => _holdBusy = false);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    final updated = result.valueOrNull?.withFallbackFrom(_task);
+    if (updated != null) {
+      setState(() => _task = updated);
+      await _store?.cacheTasks([updated]);
     }
   }
 
@@ -541,6 +592,24 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                     onPressed: _busy ? null : _startDeliveryFlow,
                   ),
                 ],
+                if (task.canResume) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton.turquoise(
+                    label: 'استئناف',
+                    height: 52,
+                    isLoading: _holdBusy,
+                    onPressed: _holdBusy ? null : _resumeTask,
+                  ),
+                ] else if (task.canHold) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton.secondary(
+                    label: 'تعليق',
+                    height: 52,
+                    isLoading: _holdBusy,
+                    showBusySpinner: false,
+                    onPressed: _holdBusy ? null : _holdTask,
+                  ),
+                ],
               ],
             ),
     );
@@ -725,6 +794,22 @@ class _SummaryCard extends StatelessWidget {
               label: 'رسوم التوصيل إلى المنزل',
               value: task.homeDeliveryFeePayerLabel!,
             ),
+          if (task.isOnHold) ...[
+            if (task.previousStatus != null)
+              _InfoRow(
+                label: 'الحالة قبل التعليق',
+                value:
+                    ReferenceLabels.shipment(task.previousStatus!.value) ??
+                    task.previousStatus!.label,
+              ),
+            if (task.heldAt != null)
+              _InfoRow(
+                label: 'وقت التعليق',
+                value: _formatDateTime(task.heldAt!),
+              ),
+            if (task.holdReason != null)
+              _InfoRow(label: 'سبب التعليق', value: task.holdReason!),
+          ],
         ],
       ),
     );
@@ -951,4 +1036,10 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatDateTime(DateTime time) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(time.day)}/${two(time.month)}/${time.year} '
+      '${two(time.hour)}:${two(time.minute)}';
 }

@@ -172,6 +172,14 @@ class FakeCourierRepository implements CourierRepository {
   int? startDeliveryId;
   String? verifyDeliveryCode;
   int? verifyDeliveryId;
+  Failure? holdFailure;
+  Failure? resumeFailure;
+  final List<int> heldTaskIds = [];
+  final List<String?> heldTaskReasons = [];
+  final List<int> resumedTaskIds = [];
+  final List<int> heldTripIds = [];
+  final List<String?> heldTripReasons = [];
+  final List<int> resumedTripIds = [];
 
   @override
   Future<Result<CourierTaskPage>> tasks({
@@ -270,6 +278,114 @@ class FakeCourierRepository implements CourierRepository {
   Future<Result<DeliveryTask>> startDelivery(int id) async {
     startDeliveryId = id;
     return Success(deliveryTask(status: 'out_for_delivery'));
+  }
+
+  DeliveryTask _withStatus(
+    DeliveryTask task,
+    String status, {
+    String? previousStatus,
+    String? holdReason,
+  }) {
+    final json = task.toJson();
+    json['status'] = status;
+    json['previous_status'] = previousStatus;
+    json['held_at'] = previousStatus == null
+        ? null
+        : DateTime.now().toIso8601String();
+    json['hold_reason'] = holdReason;
+    json['updated_at'] = DateTime.now().toIso8601String();
+    return DeliveryTask.fromJson(json);
+  }
+
+  void _replaceTask(DeliveryTask updated) {
+    final index = seedTasks.indexWhere((t) => t.id == updated.id);
+    if (index >= 0) seedTasks[index] = updated;
+  }
+
+  @override
+  Future<Result<DeliveryTask>> holdTask(int id, {String? reason}) async {
+    if (holdFailure != null) return ResultFailure(holdFailure!);
+    heldTaskIds.add(id);
+    heldTaskReasons.add(reason);
+    final task = seedTasks.firstWhere((t) => t.id == id);
+    final updated = _withStatus(
+      task,
+      'on_hold',
+      previousStatus: task.status.value,
+      holdReason: (reason == null || reason.trim().isEmpty)
+          ? null
+          : reason.trim(),
+    );
+    _replaceTask(updated);
+    return Success(updated);
+  }
+
+  @override
+  Future<Result<DeliveryTask>> resumeTask(int id) async {
+    if (resumeFailure != null) return ResultFailure(resumeFailure!);
+    resumedTaskIds.add(id);
+    final task = seedTasks.firstWhere((t) => t.id == id);
+    final updated = _withStatus(
+      task,
+      task.previousStatus?.value ?? 'awaiting_pickup',
+    );
+    _replaceTask(updated);
+    return Success(updated);
+  }
+
+  BranchTransferTripTask _tripWithStatus(
+    BranchTransferTripTask trip,
+    String status, {
+    String? previousStatus,
+    String? holdReason,
+  }) {
+    final json = trip.toJson();
+    json['status'] = status;
+    json['previous_status'] = previousStatus;
+    json['held_at'] = previousStatus == null
+        ? null
+        : DateTime.now().toIso8601String();
+    json['hold_reason'] = holdReason;
+    json['updated_at'] = DateTime.now().toIso8601String();
+    return BranchTransferTripTask.fromJson(json);
+  }
+
+  void _replaceTrip(BranchTransferTripTask updated) {
+    final index = seedTransferTrips.indexWhere((t) => t.id == updated.id);
+    if (index >= 0) {
+      seedTransferTrips = [...seedTransferTrips]..[index] = updated;
+    }
+  }
+
+  @override
+  Future<Result<BranchTransferTripTask>> holdTransferTrip(
+    int id, {
+    String? reason,
+  }) async {
+    if (holdFailure != null) return ResultFailure(holdFailure!);
+    heldTripIds.add(id);
+    heldTripReasons.add(reason);
+    final trip = seedTransferTrips.firstWhere((t) => t.id == id);
+    final updated = _tripWithStatus(
+      trip,
+      'on_hold',
+      previousStatus: trip.status,
+      holdReason: (reason == null || reason.trim().isEmpty)
+          ? null
+          : reason.trim(),
+    );
+    _replaceTrip(updated);
+    return Success(updated);
+  }
+
+  @override
+  Future<Result<BranchTransferTripTask>> resumeTransferTrip(int id) async {
+    if (resumeFailure != null) return ResultFailure(resumeFailure!);
+    resumedTripIds.add(id);
+    final trip = seedTransferTrips.firstWhere((t) => t.id == id);
+    final updated = _tripWithStatus(trip, trip.previousStatus ?? 'scheduled');
+    _replaceTrip(updated);
+    return Success(updated);
   }
 
   @override

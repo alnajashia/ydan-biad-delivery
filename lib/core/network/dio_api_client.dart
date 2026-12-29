@@ -24,7 +24,7 @@ import 'api_client.dart';
 ///    is a backend 409), and success clears the key so a later
 ///    legitimate identical creation gets a fresh UUID. Callers may
 ///    pass an explicit `idempotencyKey` to override.
-class DioApiClient implements ApiClient {
+class DioApiClient implements ApiClient, ConditionalGetClient {
   DioApiClient(this._dio);
   final Dio _dio;
 
@@ -138,6 +138,38 @@ class DioApiClient implements ApiClient {
       cancelToken: cancelToken,
     ),
   );
+
+  @override
+  Future<ConditionalGetResult> getConditional(
+    String path, {
+    String? ifNoneMatch,
+    bool public = false,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        options: Options(
+          extra: {'public': public},
+          headers: ifNoneMatch == null || ifNoneMatch.isEmpty
+              ? null
+              : {'If-None-Match': ifNoneMatch},
+          // 304 is an answer, not an error: the cached copy wins.
+          validateStatus: (status) =>
+              status != null &&
+              ((status >= 200 && status < 300) || status == 304),
+        ),
+        cancelToken: cancelToken,
+      );
+      return ConditionalGetResult(
+        statusCode: response.statusCode ?? 0,
+        data: response.data,
+        etag: response.headers.value('etag'),
+      );
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
 
   @override
   Future<Object?> post(
