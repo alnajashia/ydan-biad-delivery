@@ -66,7 +66,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('رحلة نقل بين فرعين'), findsOneWidget);
-    expect(find.textContaining('فرع الاستلام: فرع السبعين'), findsOneWidget);
+    expect(find.textContaining('فرع الإرسال: فرع السبعين'), findsOneWidget);
     expect(find.textContaining('فرع التسليم: فرع التحرير'), findsOneWidget);
     expect(find.text('قيد الإنجاز'), findsOneWidget);
     expect(find.textContaining('شحنتان'), findsOneWidget);

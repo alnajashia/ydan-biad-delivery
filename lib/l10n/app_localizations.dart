@@ -335,8 +335,14 @@ abstract class AppLocalizations {
   /// No description provided for @filterNotDone.
   ///
   /// In ar, this message translates to:
-  /// **'غير منجزة'**
+  /// **'لم تُنجز'**
   String get filterNotDone;
+
+  /// No description provided for @filterOnHold.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلقة'**
+  String get filterOnHold;
 
   /// No description provided for @finalPrice.
   ///
@@ -827,7 +833,7 @@ abstract class AppLocalizations {
   /// No description provided for @senderBranchLabel.
   ///
   /// In ar, this message translates to:
-  /// **'فرع الاستلام'**
+  /// **'فرع الإرسال'**
   String get senderBranchLabel;
 
   /// No description provided for @shipmentNumber.
@@ -905,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusAtSourceBranch.
   ///
   /// In ar, this message translates to:
-  /// **'في فرع الاستلام'**
+  /// **'في فرع الإرسال'**
   String get statusAtSourceBranch;
 
   /// No description provided for @statusCancelled.
@@ -929,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusToSourceBranch.
   ///
   /// In ar, this message translates to:
-  /// **'في طريقها إلى فرع الاستلام'**
+  /// **'في طريقها إلى فرع الإرسال'**
   String get statusToSourceBranch;
 
   /// No description provided for @statusLabel.

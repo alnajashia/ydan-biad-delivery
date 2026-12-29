@@ -93,7 +93,11 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
         );
         if (!mounted) return;
         setState(() {
-          _live = page.items;
+          // Offline cache page: past tasks ride along, so only
+          // current-status tasks count as live/assigned now.
+          _live = page.fromCache
+              ? page.items.where((t) => isCurrentTaskStatus(t.status)).toList()
+              : page.items;
           // Live trips plus local history (done trips that left
           // the backend list stay visible, never vanish).
           _transferTrips = _store.cachedTransferTrips;
@@ -256,8 +260,11 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
                         _opening = true;
                         await Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                TransferTripDetailsScreen(trip: trip),
+                            builder: (_) => TransferTripDetailsScreen(
+                              trip: trip,
+                              repository: widget.repository,
+                              store: _store,
+                            ),
                           ),
                         );
                         _opening = false;

@@ -10,8 +10,8 @@ import 'domain/repositories/courier_repository.dart';
 /// ShipmentDelivery feature registrations (called from `main`).
 void registerCourierDependencies(GetIt sl) {
   sl.registerLazySingleton(() => CourierRemoteDataSource(sl<ApiClient>()));
-  sl.registerLazySingleton<CourierRepository>(
-    () => CourierRepositoryImpl(sl()),
-  );
   sl.registerLazySingleton(() => CourierTaskStore(sl<CacheHelper>()));
+  sl.registerLazySingleton<CourierRepository>(
+    () => CourierRepositoryImpl(sl(), store: sl<CourierTaskStore>()),
+  );
 }

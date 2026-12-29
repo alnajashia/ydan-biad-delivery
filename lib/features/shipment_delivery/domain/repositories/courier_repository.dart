@@ -42,4 +42,21 @@ abstract interface class CourierRepository {
 
   /// Confirm final delivery with the recipient's code.
   Future<Result<DeliveryTask>> verifyDelivery(int id, String code);
+
+  /// Puts my «لم تُنجز» / «قيد الإنجاز» task «معلقة» (`on_hold`)
+  /// with an optional [reason].
+  Future<Result<DeliveryTask>> holdTask(int id, {String? reason});
+
+  /// Resumes my «معلقة» task to its previous status.
+  Future<Result<DeliveryTask>> resumeTask(int id);
+
+  /// Puts my «لم تُنجز» / «قيد الإنجاز» transfer trip «معلقة»
+  /// with an optional [reason].
+  Future<Result<BranchTransferTripTask>> holdTransferTrip(
+    int id, {
+    String? reason,
+  });
+
+  /// Resumes my «معلقة» transfer trip to its previous status.
+  Future<Result<BranchTransferTripTask>> resumeTransferTrip(int id);
 }

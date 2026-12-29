@@ -210,6 +210,10 @@ class CourierTaskStore {
       if (liveIds.contains(t.id)) continue;
       if (t.isDone || t.isCancelled) {
         past.add(t);
+      } else if (t.isOnHold) {
+        // Held is never done by absence and never dropped: the
+        // carrier still has to resume it.
+        past.add(t);
       } else if (liveIsComplete && t.isInProgress) {
         past.add(t.asCompleted());
       } else if (!liveIsComplete) {
@@ -231,6 +235,21 @@ class CourierTaskStore {
     final merged = mergedTransferTrips(live, liveIsComplete: liveIsComplete);
     merged.sort((a, b) => b.id.compareTo(a.id));
     _cachedTrips = merged.take(maxCachedTasks).toList();
+    await _cache.setString(
+      StorageKeys.courierCachedTransferTrips,
+      jsonEncode([for (final t in _cachedTrips) t.toJson()]),
+    );
+  }
+
+  /// Persists one updated transfer trip (hold/resume result) in
+  /// place of its cached copy, leaving the rest of the history
+  /// untouched.
+  Future<void> cacheTransferTrip(BranchTransferTripTask trip) async {
+    await load();
+    final byId = {for (final t in _cachedTrips) t.id: t};
+    byId[trip.id] = trip;
+    final all = byId.values.toList()..sort((a, b) => b.id.compareTo(a.id));
+    _cachedTrips = all.take(maxCachedTasks).toList();
     await _cache.setString(
       StorageKeys.courierCachedTransferTrips,
       jsonEncode([for (final t in _cachedTrips) t.toJson()]),

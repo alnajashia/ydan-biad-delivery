@@ -65,10 +65,18 @@ Failure _map(Object error, {required bool login}) {
     // shown as-is; the seconds ride along so the screen can
     // count them down live and keep the button disabled.
     final wait = error.errorModel.retryAfterSeconds;
+    // A backend message already in the UI language (naming the
+    // wait itself) stays as-is; a translated generic must not
+    // swallow the real wait, so it yields to the countdown text.
+    final raw = error.errorModel.message;
+    final asIs = ErrorMessageLocale.isEnglish
+        ? _backendMessage(error)
+        : (ErrorMessages.hasArabic(raw) ? raw.trim() : null);
     return ServerFailure(
-      (wait != null && wait > 0)
-          ? ErrorMessages.tooManyRequestsAfter(wait)
-          : (_backendMessage(error) ?? ErrorMessages.tooManyRequests),
+      asIs ??
+          ((wait != null && wait > 0)
+              ? ErrorMessages.tooManyRequestsAfter(wait)
+              : (_backendMessage(error) ?? ErrorMessages.tooManyRequests)),
       retryAfterSeconds: wait,
     );
   }

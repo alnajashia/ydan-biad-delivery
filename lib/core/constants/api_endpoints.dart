@@ -11,6 +11,11 @@ abstract final class ApiEndpoints {
   // are public (phone is the identity; the reset code arrives by
   // SMS); changing the password (POST /me/password) needs the
   // signed-in session.
+  /// Unified reference payload (backend PR #123): status labels,
+  /// jobs, permissions, company, terms, FAQ, limits, vehicle
+  /// types, templates. Public, ETag/If-None-Match cached.
+  static const String reference = '/reference';
+
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
   static const String changePassword = '/me/password';
@@ -33,6 +38,17 @@ abstract final class ApiEndpoints {
       '/courier/tasks/$id/verify-pickup';
   static String courierStartDelivery(Object id) =>
       '/courier/tasks/$id/start-delivery';
+
+  // Hold / resume (Ahmed, 2026-12-29): the assigned courier puts
+  // his own «لم تُنجز» / «قيد الإنجاز» task «معلقة» (optional
+  // `hold_reason`) and later resumes it to its previous status.
+  // Transfer trips follow the same carrier prefix.
+  static String courierHold(Object id) => '/courier/tasks/$id/hold';
+  static String courierResume(Object id) => '/courier/tasks/$id/resume';
+  static String courierTransferTripHold(Object id) =>
+      '/courier/transfer-trips/$id/hold';
+  static String courierTransferTripResume(Object id) =>
+      '/courier/transfer-trips/$id/resume';
 
   /// Final delivery confirmation with the recipient's code
   /// (custody verification, role:courier — assigned courier only).

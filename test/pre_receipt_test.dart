@@ -86,7 +86,7 @@ void main() {
       expect(task.senderBranchLabelFor(l10n), 'لم تُسلَّم بعد');
       expect(task.totalWeightLabelFor(l10n), 'لم يوزن بعد');
       expect(task.totalPriceLabelFor(l10n), 'لم يحسب بعد');
-      expect(task.routeLabelFor(l10n), 'فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: تعز');
+      expect(task.routeLabelFor(l10n), 'فرع الإرسال: لم تُسلَّم بعد ← فرع التسليم: تعز');
       expect(task.parcels.first.weightLabelFor(l10n), 'لم يوزن بعد');
     });
 
@@ -96,13 +96,13 @@ void main() {
       known['sender_branch'] = {'name': 'صنعاء - التحرير'};
       expect(
         DeliveryTask.fromJson(known).routeLabelFor(l10n),
-        'فرع الاستلام: صنعاء - التحرير ← فرع التسليم: تعز',
+        'فرع الإرسال: صنعاء - التحرير ← فرع التسليم: تعز',
       );
       final absent = pickupTaskJson();
       absent['receiver_branch'] = null;
       expect(
         DeliveryTask.fromJson(absent).routeLabelFor(l10n),
-        'فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: غير محدد بعد',
+        'فرع الإرسال: لم تُسلَّم بعد ← فرع التسليم: غير محدد بعد',
       );
     });
 
@@ -163,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('لم يوزن بعد'), findsOneWidget);
       expect(find.text('لم يحسب بعد'), findsOneWidget);
-      expect(find.text('فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم: تعز'), findsOneWidget);
+      expect(find.text('فرع الإرسال: لم تُسلَّم بعد ← فرع التسليم: تعز'), findsOneWidget);
       expect(find.text('0.00 كجم'), findsNothing);
       expect(find.text('0 ريال'), findsNothing);
     });

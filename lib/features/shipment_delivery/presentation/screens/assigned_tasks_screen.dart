@@ -21,7 +21,7 @@ import 'transfer_trip_details_screen.dart';
 /// customer app's shipment-history filters (an «all» tab plus one tab
 /// per state, each with its count), with «المهام الحالية» first and
 /// clearly reachable.
-enum AssignedTasksFilter { all, current, notDone, inProgress, done }
+enum AssignedTasksFilter { all, current, notDone, inProgress, onHold, done }
 
 /// «المهام المسندة» — every task assigned to the courier, current
 /// and past, with the customer-app style filter tabs.
@@ -124,7 +124,11 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
         );
         if (!mounted) return;
         setState(() {
-          _live = page.items;
+          // Offline cache page: past tasks ride along, so only
+          // current-status tasks count as live/assigned now.
+          _live = page.fromCache
+              ? page.items.where((t) => isCurrentTaskStatus(t.status)).toList()
+              : page.items;
           // Live trips plus local history (done trips that left
           // the backend list stay visible, never vanish).
           _transferTrips = _store.cachedTransferTrips;
@@ -147,7 +151,8 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
             .where(
               (t) =>
                   (liveIds.contains(t.id) && isCurrentTaskStatus(t.status)) ||
-                  _store.stateOf(t) == CourierTaskState.inProgress,
+                  _store.stateOf(t) == CourierTaskState.inProgress ||
+                  _store.stateOf(t) == CourierTaskState.onHold,
             )
             .toList(),
       AssignedTasksFilter.notDone =>
@@ -157,6 +162,10 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
       AssignedTasksFilter.inProgress =>
         _merged
             .where((t) => _store.stateOf(t) == CourierTaskState.inProgress)
+            .toList(),
+      AssignedTasksFilter.onHold =>
+        _merged
+            .where((t) => _store.stateOf(t) == CourierTaskState.onHold)
             .toList(),
       AssignedTasksFilter.done =>
         _merged
@@ -174,9 +183,11 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     AssignedTasksFilter.current =>
       _transferTrips.where((t) => t.isActive).toList(),
     AssignedTasksFilter.notDone =>
-      _transferTrips.where((t) => t.isActive && !t.isInProgress).toList(),
+      _transferTrips.where((t) => t.isScheduled).toList(),
     AssignedTasksFilter.inProgress =>
       _transferTrips.where((t) => t.isInProgress).toList(),
+    AssignedTasksFilter.onHold =>
+      _transferTrips.where((t) => t.isOnHold).toList(),
     // Done trips come from the local history (they leave the
     // backend list once the destination keeper confirms).
     AssignedTasksFilter.done => _transferTrips.where((t) => t.isDone).toList(),
@@ -218,7 +229,13 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     if (_opening) return;
     _opening = true;
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TransferTripDetailsScreen(trip: trip)),
+      MaterialPageRoute(
+        builder: (_) => TransferTripDetailsScreen(
+          trip: trip,
+          repository: widget.repository,
+          store: _store,
+        ),
+      ),
     );
     _opening = false;
     if (mounted) _load();
@@ -284,6 +301,8 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
                           '${l10n.filterNotDone} (${_count(filter)})',
                         AssignedTasksFilter.inProgress =>
                           '${l10n.filterInProgress} (${_count(filter)})',
+                        AssignedTasksFilter.onHold =>
+                          '${l10n.filterOnHold} (${_count(filter)})',
                         AssignedTasksFilter.done =>
                           '${l10n.filterDone} (${_count(filter)})',
                       },

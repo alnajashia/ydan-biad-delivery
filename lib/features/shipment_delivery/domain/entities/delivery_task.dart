@@ -1,4 +1,5 @@
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/reference/reference_data.dart';
 import '../../../../core/utils/number_parsing.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'branch_transfer_trip_task.dart';
@@ -223,6 +224,9 @@ class DeliveryTask {
     this.notes,
     this.branchConfirmationCode,
     this.updatedAt,
+    this.previousStatus,
+    this.heldAt,
+    this.holdReason,
   });
 
   final int id;
@@ -308,6 +312,20 @@ class DeliveryTask {
   /// overwrite the weighed copy it lands after.
   final DateTime? updatedAt;
 
+  /// Hold record while the task is «معلقة» (`on_hold`): the
+  /// status it returns to on resume, when it was held, and the
+  /// optional reason the carrier gave. Null while not held.
+  final ShipmentStatus? previousStatus;
+  final DateTime? heldAt;
+  final String? holdReason;
+
+  bool get isOnHold => status == ShipmentStatus.onHold;
+
+  /// «تعليق» only while «لم تُنجز» / «قيد الإنجاز» (a current
+  /// task); «استئناف» only while «معلقة».
+  bool get canHold => isCurrentTaskStatus(status) && !isOnHold;
+  bool get canResume => isOnHold;
+
   /// Pickup confirmed and heading to the source branch: the
   /// details screen is a read-only summary, never the stages.
   bool get isCollectedPickup =>
@@ -364,6 +382,19 @@ class DeliveryTask {
           ? pick(branchConfirmationCode, other.branchConfirmationCode)
           : null,
       updatedAt: updatedAt ?? other.updatedAt,
+      // The hold record belongs to the held state only: a
+      // resumed copy must never resurrect the old reason, and a
+      // held copy missing a field may fill it from the other
+      // held copy.
+      previousStatus: isOnHold
+          ? (previousStatus ?? (other.isOnHold ? other.previousStatus : null))
+          : null,
+      heldAt: isOnHold
+          ? (heldAt ?? (other.isOnHold ? other.heldAt : null))
+          : null,
+      holdReason: isOnHold
+          ? pick(holdReason, other.isOnHold ? other.holdReason : null)
+          : null,
     );
   }
 
@@ -394,6 +425,18 @@ class DeliveryTask {
   /// task store and the details screen.
   bool isNewerThan(DeliveryTask other) {
     if (other.id != id) return false;
+    // Hold/resume moves sideways, not further along: timestamps
+    // decide, never the status rank. A held copy stamped after
+    // the other copy wins; a resumed copy stamped after the
+    // hold wins over the held one.
+    if (isOnHold != other.isOnHold) {
+      final mineAt = heldAt ?? updatedAt;
+      final theirsAt = other.heldAt ?? other.updatedAt;
+      if (mineAt != null && theirsAt != null && mineAt != theirsAt) {
+        return mineAt.isAfter(theirsAt);
+      }
+      if (isOnHold && heldAt != null && theirsAt == null) return true;
+    }
     final rankMine = _statusRank(status);
     final rankTheirs = _statusRank(other.status);
     if (rankMine != rankTheirs) return rankMine > rankTheirs;
@@ -517,10 +560,13 @@ class DeliveryTask {
     'notes': notes,
     'branch_confirmation_code': branchConfirmationCode,
     'updated_at': updatedAt?.toIso8601String(),
+    'previous_status': previousStatus?.value,
+    'held_at': heldAt?.toIso8601String(),
+    'hold_reason': holdReason,
   };
 
   /// Labeled route, each branch named by its role so the two are
-  /// never confused: «فرع الاستلام: لم تُسلَّم بعد ← فرع التسليم:
+  /// never confused: «فرع الإرسال: لم تُسلَّم بعد ← فرع التسليم:
   /// تعز المدينة». Before branch receipt there is NO pickup branch
   /// yet — «لم تُسلَّم بعد» says so instead of inventing one, and
   /// the delivery branch is never read as the pickup branch.
@@ -586,19 +632,25 @@ class DeliveryTask {
   String parcelsSummaryLabel(AppLocalizations l10n) =>
       parcels.map((p) => p.typeLabelFor(l10n)).toSet().join(' - ');
 
-  /// Badge text for this task's shipment status, using Ahmed's
-  /// status labels exactly (localized where the app has a locale).
-  String statusLabel(AppLocalizations l10n) => switch (status) {
-    ShipmentStatus.awaitingPickup => l10n.statusAwaitingPickup,
-    ShipmentStatus.toSourceBranch => l10n.statusToSourceBranch,
-    ShipmentStatus.atSourceBranch => l10n.statusAtSourceBranch,
-    ShipmentStatus.inTransit => l10n.statusInTransit,
-    ShipmentStatus.atDestinationBranch => l10n.statusAtDestinationBranch,
-    ShipmentStatus.outForDelivery => l10n.statusOutForDelivery,
-    ShipmentStatus.delivered => l10n.statusDelivered,
-    ShipmentStatus.cancelled => l10n.statusCancelled,
-    ShipmentStatus.onHold => l10n.statusOnHold,
-  };
+  /// Badge text for this task's shipment status: the reference
+  /// payload's label (GET /api/reference, cached offline) when it
+  /// carries this code, else the localized built-in label.
+  String statusLabel(AppLocalizations l10n) =>
+      ReferenceLabels.shipment(
+        status.value,
+        english: l10n.localeName == 'en',
+      ) ??
+      switch (status) {
+        ShipmentStatus.awaitingPickup => l10n.statusAwaitingPickup,
+        ShipmentStatus.toSourceBranch => l10n.statusToSourceBranch,
+        ShipmentStatus.atSourceBranch => l10n.statusAtSourceBranch,
+        ShipmentStatus.inTransit => l10n.statusInTransit,
+        ShipmentStatus.atDestinationBranch => l10n.statusAtDestinationBranch,
+        ShipmentStatus.outForDelivery => l10n.statusOutForDelivery,
+        ShipmentStatus.delivered => l10n.statusDelivered,
+        ShipmentStatus.cancelled => l10n.statusCancelled,
+        ShipmentStatus.onHold => l10n.statusOnHold,
+      };
 
   String timeSlotLabel(AppLocalizations l10n) => switch (timeSlot) {
     'morning' => l10n.slotMorning,
@@ -801,6 +853,12 @@ class DeliveryTask {
         return (code == null || code.isEmpty) ? null : code;
       }(),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+      previousStatus: ShipmentStatus.fromValue(json['previous_status']),
+      heldAt: DateTime.tryParse(json['held_at']?.toString() ?? ''),
+      holdReason: () {
+        final reason = json['hold_reason']?.toString().trim();
+        return (reason == null || reason.isEmpty) ? null : reason;
+      }(),
     );
   }
 }
@@ -828,6 +886,7 @@ class CourierTaskPage {
     required this.currentPage,
     required this.lastPage,
     required this.total,
+    this.fromCache = false,
   });
 
   final List<DeliveryTask> items;
@@ -839,6 +898,11 @@ class CourierTaskPage {
   final int currentPage;
   final int lastPage;
   final int total;
+
+  /// True when this page is the on-device cache served offline
+  /// (no live list): items include past tasks, so callers must
+  /// not treat every item as currently assigned.
+  final bool fromCache;
 
   bool get hasMore => currentPage < lastPage;
   int get pickupCount => counts['pickup'] ?? 0;

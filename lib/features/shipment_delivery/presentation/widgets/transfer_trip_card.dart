@@ -8,7 +8,7 @@ import '../../domain/entities/branch_transfer_trip_task.dart';
 import 'delivery_chrome.dart';
 
 /// One branch-to-branch transfer trip row: «رحلة نقل بين فرعين»,
-/// route فرع الاستلام ← فرع التسليم, shipment count, and custody
+/// route فرع الإرسال ← فرع التسليم, shipment count, and custody
 /// state — «قيد الإنجاز» from the source keeper's handover until
 /// the destination keeper confirms, never «منجزة» by the courier.
 class TransferTripCard extends StatelessWidget {
@@ -43,21 +43,15 @@ class TransferTripCard extends StatelessWidget {
                     vertical: AppSpacing.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: trip.isInProgress
+                    color: trip.isInProgress || trip.isOnHold
                         ? context.primaryTint
                         : context.colors.surfaceContainerLow,
                     borderRadius: AppRadius.borderPill,
                   ),
                   child: Text(
-                    trip.isDone
-                        ? 'منجزة'
-                        : trip.isCancelled
-                        ? 'ملغاة'
-                        : trip.isInProgress
-                        ? 'قيد الإنجاز'
-                        : 'غير منجزة',
+                    trip.statusLabel,
                     style: theme.labelMedium?.copyWith(
-                      color: trip.isInProgress
+                      color: trip.isInProgress || trip.isOnHold
                           ? AppColors.primary
                           : context.colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -68,7 +62,7 @@ class TransferTripCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'فرع الاستلام: ${trip.sourceBranchName} ← '
+              'فرع الإرسال: ${trip.sourceBranchName} ← '
               'فرع التسليم: ${trip.destinationBranchName}',
               style: theme.bodyMedium?.copyWith(
                 color: context.colors.onSurfaceVariant,
@@ -98,9 +92,11 @@ class TransferTripCard extends StatelessWidget {
                       ? 'تم تسليمها لفرع التسليم'
                       : trip.isCancelled
                       ? 'أُلغيت هذه الرحلة'
+                      : trip.isOnHold
+                      ? (trip.holdReason ?? 'معلقة')
                       : trip.isInProgress
                       ? 'في طريقها إلى فرع التسليم'
-                      : 'بانتظار تسليم أمين مخزن فرع الاستلام',
+                      : 'بانتظار تسليم أمين مخزن فرع الإرسال',
                   style: theme.bodySmall?.copyWith(
                     color: context.colors.onSurfaceVariant,
                   ),

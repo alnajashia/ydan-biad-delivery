@@ -209,7 +209,7 @@ class PriceBreakdownCard extends StatelessWidget {
       child: Column(
         children: [
           _PriceRow(
-            label: 'فرع الاستلام',
+            label: 'فرع الإرسال',
             value: breakdown.senderBranchName ?? 'لم تُسلَّم بعد',
           ),
           if (breakdown.receiverBranchName != null)

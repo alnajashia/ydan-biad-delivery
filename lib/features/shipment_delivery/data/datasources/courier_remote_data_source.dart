@@ -190,6 +190,60 @@ class CourierRemoteDataSource {
     return DeliveryTask.fromJson(_shipmentJson(_asMap(response)));
   }
 
+  /// POST /courier/tasks/{id}/hold with an optional
+  /// `hold_reason` → `{"shipment": {...}}` in status `on_hold`
+  /// («معلقة»), carrying `previous_status`, `held_at`,
+  /// `hold_reason`.
+  Future<DeliveryTask> holdTask(int id, {String? reason}) async {
+    final trimmed = reason?.trim();
+    final response = await _client.post(
+      ApiEndpoints.courierHold(id),
+      data: {if (trimmed != null && trimmed.isNotEmpty) 'hold_reason': trimmed},
+    );
+    return DeliveryTask.fromJson(_shipmentJson(_asMap(response)));
+  }
+
+  /// POST /courier/tasks/{id}/resume → the task back in its
+  /// `previous_status`, hold record cleared.
+  Future<DeliveryTask> resumeTask(int id) async {
+    final response = await _client.post(ApiEndpoints.courierResume(id));
+    return DeliveryTask.fromJson(_shipmentJson(_asMap(response)));
+  }
+
+  /// POST /courier/transfer-trips/{id}/hold with an optional
+  /// `hold_reason` → `{"transfer_trip": {...}}` «معلقة».
+  Future<BranchTransferTripTask> holdTransferTrip(
+    int id, {
+    String? reason,
+  }) async {
+    final trimmed = reason?.trim();
+    final response = await _client.post(
+      ApiEndpoints.courierTransferTripHold(id),
+      data: {if (trimmed != null && trimmed.isNotEmpty) 'hold_reason': trimmed},
+    );
+    return BranchTransferTripTask.fromJson(_transferTripJson(_asMap(response)));
+  }
+
+  /// POST /courier/transfer-trips/{id}/resume → the trip back
+  /// in its `previous_status`, hold record cleared.
+  Future<BranchTransferTripTask> resumeTransferTrip(int id) async {
+    final response = await _client.post(
+      ApiEndpoints.courierTransferTripResume(id),
+    );
+    return BranchTransferTripTask.fromJson(_transferTripJson(_asMap(response)));
+  }
+
+  Map<String, dynamic> _transferTripJson(Map<String, dynamic> map) {
+    for (final key in const ['transfer_trip', 'trip', 'task', 'data']) {
+      final value = map[key];
+      if (value is Map) return Map<String, dynamic>.from(value);
+    }
+    if (map.containsKey('status')) return map;
+    throw ServerException(
+      const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
+    );
+  }
+
   /// POST /shipments/{id}/verify-delivery — final confirmation with
   /// the recipient's code (assigned delivery courier only).
   Future<DeliveryTask> verifyDelivery(int id, String code) async {
@@ -201,7 +255,7 @@ class CourierRemoteDataSource {
   }
 
   Map<String, dynamic> _shipmentJson(Map<String, dynamic> map) {
-    final shipment = map['shipment'];
+    final shipment = map['shipment'] ?? map['task'];
     if (shipment is Map) return Map<String, dynamic>.from(shipment);
     throw ServerException(
       const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),

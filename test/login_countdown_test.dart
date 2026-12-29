@@ -165,7 +165,7 @@ void main() {
           ),
         ),
       );
-      expect(english.message, ErrorMessages.tooManyRequests);
+      expect(english.message, ErrorMessages.tooManyRequestsAfter(9));
       expect(english.retryAfterSeconds, 9);
     });
   });

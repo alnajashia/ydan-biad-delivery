@@ -56,7 +56,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('لا توجد مهمة تعمل عليها حالياً'), findsOneWidget);
+    expect(find.text('لا توجد مهمة حالية'), findsOneWidget);
     // Three zero count cards plus the zero favorites card.
     expect(find.text('0'), findsNWidgets(4));
   });
@@ -112,7 +112,7 @@ void main() {
       // is the default and clearly reachable.
       expect(find.text('المهام الحالية (2)'), findsOneWidget);
       expect(find.text('الكل (2)'), findsOneWidget);
-      expect(find.text('غير منجزة (2)'), findsOneWidget);
+      expect(find.text('لم تُنجز (2)'), findsOneWidget);
       expect(find.text('قيد الإنجاز (0)'), findsOneWidget);
       expect(find.text('منجزة (0)'), findsOneWidget);
       expect(find.text('YB-12525'), findsOneWidget);
@@ -122,7 +122,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('منجزة (0)'));
       await _pumpFrames(tester);
-      expect(find.text('لا توجد مهام مسندة إليك'), findsOneWidget);
+      expect(find.text('لا توجد مهام بعد'), findsOneWidget);
 
       await tester.ensureVisible(find.text('الكل (2)'));
       await _pumpFrames(tester);

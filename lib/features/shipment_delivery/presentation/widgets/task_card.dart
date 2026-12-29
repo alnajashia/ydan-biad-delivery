@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/reference/reference_data.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -10,7 +11,7 @@ import 'delivery_chrome.dart';
 
 /// One task row, shared by the home screen, the assigned-tasks tab
 /// and the favorites list: shipment number + the owner's task state
-/// (غير منجزة / قيد الإنجاز / منجزة), party name, route, parcels /
+/// (لم تُنجز / قيد الإنجاز / معلقة / منجزة), party name, route, parcels /
 /// weight / price, and the per-task favorite star (persisted in
 /// [CourierTaskStore]).
 class TaskCard extends StatelessWidget {
@@ -126,6 +127,7 @@ class _StateBadge extends StatelessWidget {
     final (Color background, Color foreground) = switch (state) {
       CourierTaskState.done => (context.secondaryTint, context.onSecondaryTint),
       CourierTaskState.inProgress => (context.primaryTint, AppColors.primary),
+      CourierTaskState.onHold => (context.primaryTint, AppColors.primary),
       CourierTaskState.notDone => (
         context.colors.surfaceContainerLow,
         context.colors.onSurfaceVariant,
@@ -141,7 +143,7 @@ class _StateBadge extends StatelessWidget {
         borderRadius: AppRadius.borderMd,
       ),
       child: Text(
-        state.label,
+        ReferenceLabels.taskState(state),
         style: theme.labelMedium?.copyWith(
           color: foreground,
           fontWeight: FontWeight.w700,

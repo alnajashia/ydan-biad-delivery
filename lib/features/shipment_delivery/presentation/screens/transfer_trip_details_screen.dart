@@ -2,21 +2,96 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/branch_transfer_trip_task.dart';
+import '../../domain/repositories/courier_repository.dart';
 import '../widgets/delivery_chrome.dart';
+import '../widgets/hold_reason_dialog.dart';
 
 /// Read-only summary of a branch-to-branch transfer trip, reopened
 /// any time: route, shipment list, and — after the source keeper's
 /// handover — the trip code the courier gives the destination
 /// warehouse keeper. No stages restart, no self-completion: the
 /// trip stays «قيد الإنجاز» until that keeper confirms.
-class TransferTripDetailsScreen extends StatelessWidget {
-  const TransferTripDetailsScreen({super.key, required this.trip});
+class TransferTripDetailsScreen extends StatefulWidget {
+  const TransferTripDetailsScreen({
+    super.key,
+    required this.trip,
+    this.repository,
+    this.store,
+  });
 
   final BranchTransferTripTask trip;
+
+  /// Injectable for tests; defaults to the DI-registered
+  /// repository when one is registered.
+  final CourierRepository? repository;
+  final CourierTaskStore? store;
+
+  @override
+  State<TransferTripDetailsScreen> createState() =>
+      _TransferTripDetailsScreenState();
+}
+
+class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
+  late BranchTransferTripTask trip = widget.trip;
+  bool _holdBusy = false;
+
+  CourierRepository? get _repository =>
+      widget.repository ??
+      (sl.isRegistered<CourierRepository>() ? sl<CourierRepository>() : null);
+
+  /// «تعليق»: «لم تُنجز» / «قيد الإنجاز» → «معلقة», optional
+  /// reason. Single-press: guarded here and by the button.
+  Future<void> _holdTrip() async {
+    final repository = _repository;
+    if (repository == null || _holdBusy || !trip.canHold) return;
+    final reason = await showHoldReasonDialog(context);
+    if (reason == null || !mounted) return;
+    setState(() => _holdBusy = true);
+    final result = await repository.holdTransferTrip(trip.id, reason: reason);
+    if (!mounted) return;
+    setState(() => _holdBusy = false);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    final updated = result.valueOrNull;
+    if (updated != null) {
+      setState(() => trip = updated);
+      await widget.store?.cacheTransferTrip(updated);
+    }
+  }
+
+  /// «استئناف»: «معلقة» → its previous status.
+  Future<void> _resumeTrip() async {
+    final repository = _repository;
+    if (repository == null || _holdBusy || !trip.canResume) return;
+    setState(() => _holdBusy = true);
+    final result = await repository.resumeTransferTrip(trip.id);
+    if (!mounted) return;
+    setState(() => _holdBusy = false);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    final updated = result.valueOrNull;
+    if (updated != null) {
+      setState(() => trip = updated);
+      await widget.store?.cacheTransferTrip(updated);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,18 +121,20 @@ class TransferTripDetailsScreen extends StatelessWidget {
                       ? 'منجزة — تم تسليمها لأمين مخزن فرع التسليم'
                       : trip.isCancelled
                       ? 'ملغاة — أُلغيت هذه الرحلة'
+                      : trip.isOnHold
+                      ? 'معلقة'
                       : trip.isInProgress
                       ? 'قيد الإنجاز — في طريقها إلى فرع التسليم'
-                      : 'غير منجزة — بانتظار تسليم أمين مخزن فرع الاستلام',
+                      : 'لم تُنجز — بانتظار تسليم أمين مخزن فرع الإرسال',
                   style: theme.bodyMedium?.copyWith(
-                    color: trip.isInProgress
+                    color: trip.isInProgress || trip.isOnHold
                         ? AppColors.primary
                         : context.colors.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const Divider(height: AppSpacing.lg),
-                _Row(label: 'فرع الاستلام', value: trip.sourceBranchName),
+                _Row(label: 'فرع الإرسال', value: trip.sourceBranchName),
                 if (trip.sourceBranchAddress != null)
                   _Row(label: 'عنوانه', value: trip.sourceBranchAddress!),
                 _Row(label: 'فرع التسليم', value: trip.destinationBranchName),
@@ -68,11 +145,29 @@ class TransferTripDetailsScreen extends StatelessWidget {
                   label: 'إجمالي الطرود والوزن',
                   value: '${trip.totalParcelsLabel} · ${trip.totalWeightLabel}',
                 ),
+                if (trip.isOnHold) ...[
+                  if (trip.previousStatus != null)
+                    _Row(
+                      label: 'الحالة قبل التعليق',
+                      value: switch (trip.previousStatus) {
+                        'in_progress' => 'قيد الإنجاز',
+                        'scheduled' => 'لم تُنجز',
+                        _ => trip.previousStatus!,
+                      },
+                    ),
+                  if (trip.heldAt != null)
+                    _Row(
+                      label: 'وقت التعليق',
+                      value: _formatDateTime(trip.heldAt!),
+                    ),
+                  if (trip.holdReason != null)
+                    _Row(label: 'سبب التعليق', value: trip.holdReason!),
+                ],
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          if (trip.isInProgress)
+          if (trip.isInProgress || (trip.isOnHold && code != null))
             DeliveryCard(
               child: Row(
                 children: [
@@ -209,10 +304,34 @@ class TransferTripDetailsScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (_repository != null && trip.canResume) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.turquoise(
+              label: 'استئناف',
+              height: 52,
+              isLoading: _holdBusy,
+              onPressed: _holdBusy ? null : _resumeTrip,
+            ),
+          ] else if (_repository != null && trip.canHold) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.secondary(
+              label: 'تعليق',
+              height: 52,
+              isLoading: _holdBusy,
+              showBusySpinner: false,
+              onPressed: _holdBusy ? null : _holdTrip,
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+String _formatDateTime(DateTime time) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(time.day)}/${two(time.month)}/${time.year} '
+      '${two(time.hour)}:${two(time.minute)}';
 }
 
 class _Row extends StatelessWidget {

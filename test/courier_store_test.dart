@@ -28,9 +28,14 @@ void main() {
         courierTaskStateFor(ShipmentStatus.atDestinationBranch),
         CourierTaskState.notDone,
       );
+      // «معلقة» is its own state (Ahmed, 2026-12-29).
       expect(
         courierTaskStateFor(ShipmentStatus.onHold),
-        CourierTaskState.notDone,
+        CourierTaskState.onHold,
+      );
+      expect(
+        courierTaskStateFor(ShipmentStatus.onHold, inProgress: true),
+        CourierTaskState.onHold,
       );
     });
 
@@ -99,7 +104,8 @@ void main() {
       expect(isCurrentTaskStatus(ShipmentStatus.outForDelivery), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.toSourceBranch), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.atSourceBranch), isFalse);
-      expect(isCurrentTaskStatus(ShipmentStatus.onHold), isFalse);
+      // A held task stays current so its carrier can resume it.
+      expect(isCurrentTaskStatus(ShipmentStatus.onHold), isTrue);
       expect(isCurrentTaskStatus(ShipmentStatus.delivered), isFalse);
     });
   });
