@@ -441,7 +441,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get startPickupMission => 'بدء مهمة الاستلام';
 
   @override
-  String get statusAwaitingPickup => 'بانتظار مندوب استلام الشحنة';
+  String get statusAwaitingPickup => 'عند المرسل';
 
   @override
   String get statusDelivered => 'تم التسليم';

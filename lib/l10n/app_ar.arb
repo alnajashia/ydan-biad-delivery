@@ -176,7 +176,7 @@
   "slotMorning": "صباحاً",
   "startDeliveryMission": "بدء مهمة التوصيل",
   "startPickupMission": "بدء مهمة الاستلام",
-  "statusAwaitingPickup": "بانتظار مندوب استلام الشحنة",
+  "statusAwaitingPickup": "عند المرسل",
   "statusDelivered": "تم التسليم",
   "statusAtDestinationBranch": "في فرع التسليم",
   "statusAtSourceBranch": "في فرع الاستلام",

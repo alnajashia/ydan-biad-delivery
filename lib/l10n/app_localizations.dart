@@ -887,7 +887,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusAwaitingPickup.
   ///
   /// In ar, this message translates to:
-  /// **'بانتظار مندوب استلام الشحنة'**
+  /// **'عند المرسل'**
   String get statusAwaitingPickup;
 
   /// No description provided for @statusDelivered.

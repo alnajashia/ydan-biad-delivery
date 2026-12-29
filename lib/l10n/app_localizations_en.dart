@@ -442,7 +442,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startPickupMission => 'Start pickup mission';
 
   @override
-  String get statusAwaitingPickup => 'Awaiting the pickup courier';
+  String get statusAwaitingPickup => 'With the sender';
 
   @override
   String get statusDelivered => 'Delivered';
