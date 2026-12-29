@@ -79,6 +79,7 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
     final theme = Theme.of(context);
     return DeliveryScaffold(
       title: widget.isPickup ? l10n.pickupCodeTitle : l10n.deliveryCodeTitle,
+      decorativeIcon: Icons.pin_outlined,
       header: Text(
         widget.task.displayShipmentNumber,
         textAlign: TextAlign.center,
@@ -143,6 +144,7 @@ class ShipmentDeliveredScreen extends StatelessWidget {
       canPop: false,
       child: DeliveryScaffold(
         title: l10n.deliveredTitle,
+        decorativeIcon: Icons.check_circle_outline,
         showBack: false,
         header: Text(
           task.displayShipmentNumber,

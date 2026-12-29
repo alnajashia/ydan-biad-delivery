@@ -6,6 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
@@ -125,7 +126,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.favoritesTitle), centerTitle: true),
+      appBar: AppScreenHeader(
+        title: l10n.favoritesTitle,
+        decorativeIcon: Icons.star_outline,
+      ),
       body: Column(
         children: [
           Padding(

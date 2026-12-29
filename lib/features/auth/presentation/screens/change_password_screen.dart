@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../widgets/password_form_widgets.dart';
 
@@ -144,7 +145,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.changePasswordTitle)),
+      appBar: AppScreenHeader(
+        title: l10n.changePasswordTitle,
+        decorativeIcon: Icons.lock_outline,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),

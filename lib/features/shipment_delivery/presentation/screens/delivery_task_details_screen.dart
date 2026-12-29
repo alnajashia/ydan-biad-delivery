@@ -9,6 +9,7 @@ import '../../../../core/reference/reference_data.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -376,11 +377,11 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
     final task = _task;
     final store = _store;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          task.isPickup ? l10n.detailsPickupTitle : l10n.detailsDeliveryTitle,
-        ),
-        centerTitle: true,
+      appBar: AppScreenHeader(
+        title: task.isPickup
+            ? l10n.detailsPickupTitle
+            : l10n.detailsDeliveryTitle,
+        decorativeIcon: Icons.inventory_2_outlined,
         actions: [
           if (store != null)
             IconButton(

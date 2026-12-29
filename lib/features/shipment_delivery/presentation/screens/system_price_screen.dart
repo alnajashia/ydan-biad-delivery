@@ -122,6 +122,7 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
             : calculatePriceBreakdown(task, widget.totalWeightKg));
     return DeliveryScaffold(
       title: 'سعر النظام',
+      decorativeIcon: Icons.payments_outlined,
       header: Text(
         task.displayShipmentNumber,
         textAlign: TextAlign.center,
