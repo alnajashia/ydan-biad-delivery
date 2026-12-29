@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/branch_transfer_trip_task.dart';
 import '../../domain/repositories/courier_repository.dart';
@@ -109,23 +110,35 @@ class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  trip.displayTripNumber,
-                  style: theme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        trip.displayTripNumber,
+                        style: theme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    InfoIconButton(
+                      title: 'حالة الرحلة',
+                      body: trip.isDone
+                          ? 'منجزة: تم تسليمها لأمين مخزن فرع التسليم.'
+                          : trip.isCancelled
+                          ? 'ملغاة: أُلغيت هذه الرحلة.'
+                          : trip.isOnHold
+                          ? 'معلقة: توقفت الرحلة مؤقتاً حتى استئنافها.'
+                          : trip.isInProgress
+                          ? 'قيد الإنجاز: في طريقها إلى فرع التسليم، '
+                                'وتبقى قيد الإنجاز حتى يؤكد أمين مخزن '
+                                'فرع التسليم الاستلام.'
+                          : 'لم تُنجز: بانتظار تسليم أمين مخزن فرع الإرسال.',
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  trip.isDone
-                      ? 'منجزة — تم تسليمها لأمين مخزن فرع التسليم'
-                      : trip.isCancelled
-                      ? 'ملغاة — أُلغيت هذه الرحلة'
-                      : trip.isOnHold
-                      ? 'معلقة'
-                      : trip.isInProgress
-                      ? 'قيد الإنجاز — في طريقها إلى فرع التسليم'
-                      : 'لم تُنجز — بانتظار تسليم أمين مخزن فرع الإرسال',
+                  trip.statusLabel,
                   style: theme.bodyMedium?.copyWith(
                     color: trip.isInProgress || trip.isOnHold
                         ? AppColors.primary

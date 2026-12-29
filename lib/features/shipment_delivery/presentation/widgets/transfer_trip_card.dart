@@ -4,6 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../domain/entities/branch_transfer_trip_task.dart';
 import 'delivery_chrome.dart';
 
@@ -58,6 +59,13 @@ class TransferTripCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                const InfoIconButton(
+                  title: 'حالة الرحلة',
+                  body:
+                      'لم تُنجز: بانتظار تسليم أمين مخزن فرع الإرسال. '
+                      'قيد الإنجاز: في طريقها إلى فرع التسليم. '
+                      'منجزة: تم تسليمها لأمين مخزن فرع التسليم.',
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -86,21 +94,17 @@ class TransferTripCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(child: Text(trip.totalWeightLabel)),
-                const Spacer(),
-                Text(
-                  trip.isDone
-                      ? 'تم تسليمها لفرع التسليم'
-                      : trip.isCancelled
-                      ? 'أُلغيت هذه الرحلة'
-                      : trip.isOnHold
-                      ? (trip.holdReason ?? 'معلقة')
-                      : trip.isInProgress
-                      ? 'في طريقها إلى فرع التسليم'
-                      : 'بانتظار تسليم أمين مخزن فرع الإرسال',
-                  style: theme.bodySmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+                if (trip.isOnHold && trip.holdReason != null) ...[
+                  const Spacer(),
+                  Flexible(
+                    child: Text(
+                      trip.holdReason!,
+                      style: theme.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
