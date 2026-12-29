@@ -176,7 +176,7 @@
   "slotMorning": "Morning",
   "startDeliveryMission": "Start delivery mission",
   "startPickupMission": "Start pickup mission",
-  "statusAwaitingPickup": "Awaiting the pickup courier",
+  "statusAwaitingPickup": "With the sender",
   "statusDelivered": "Delivered",
   "statusAtDestinationBranch": "At the delivery branch",
   "statusAtSourceBranch": "At the pickup branch",

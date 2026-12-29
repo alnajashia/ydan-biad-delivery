@@ -57,7 +57,7 @@ enum UserStatus {
 /// Mirror of the backend's `ShipmentStatus` enum
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
-  awaitingPickup('awaiting_pickup', 'بانتظار مندوب استلام الشحنة'),
+  awaitingPickup('awaiting_pickup', 'عند المرسل'),
   toSourceBranch('to_source_branch', 'في طريقها إلى فرع الاستلام'),
   atSourceBranch('at_source_branch', 'في فرع الاستلام'),
   inTransit('in_transit', 'في الطريق إلى فرع التسليم'),
