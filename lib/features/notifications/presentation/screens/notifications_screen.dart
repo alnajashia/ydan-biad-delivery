@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -141,7 +142,7 @@ class _NotificationTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    notification.title,
+                    ErrorMessages.plainWording(notification.title),
                     style: theme.titleSmall?.copyWith(
                       fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
                     ),
@@ -149,7 +150,7 @@ class _NotificationTile extends StatelessWidget {
                   if (notification.body.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      notification.body,
+                      ErrorMessages.plainWording(notification.body),
                       style: theme.bodyMedium?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
