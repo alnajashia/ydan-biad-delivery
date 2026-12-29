@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/entities/shipment_price_breakdown.dart';
 import '../widgets/delivery_chrome.dart';
@@ -148,15 +149,12 @@ class ShipmentReceivedScreen extends StatelessWidget {
                         }
                       },
                     ),
+                    InfoIconButton(
+                      title: l10n.branchHandoverCode,
+                      body: l10n.sameCodeNote,
+                      okLabel: l10n.okButton,
+                    ),
                   ],
-                ),
-                const Divider(height: AppSpacing.xl),
-                Text(
-                  l10n.sameCodeNote,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
                 ),
               ],
             ),

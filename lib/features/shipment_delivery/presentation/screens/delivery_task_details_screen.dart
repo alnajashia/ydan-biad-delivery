@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
 import '../../domain/repositories/courier_repository.dart';
@@ -691,14 +692,13 @@ class _BranchCodeCard extends StatelessWidget {
                     }
                   },
                 ),
+              const InfoIconButton(
+                title: 'رمز الفرع',
+                body:
+                    'هذا هو نفس رمز العميل الذي استلمت به الشحنة. '
+                    'أعطه لموظف الفرع عند تسليم الشحنة للفرع.',
+              ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'هذا هو نفس رمز العميل',
-            style: theme.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
           ),
         ],
       ),
