@@ -121,7 +121,7 @@ void main() {
     // No delivery fee on this task, so the shipping charge and the
     // system total are the same number.
     expect(find.text('4,500 ريال'), findsNWidgets(2));
-    expect(find.text('سيظهر هذا السعر للعميل على التطبيق'), findsOneWidget);
+    expect(find.text('سيظهر هذا السعر للعميل على التطبيق'), findsNothing);
     // Weighing still did not assign a sender branch.
     expect(find.text('لم تُسلَّم بعد'), findsOneWidget);
   });

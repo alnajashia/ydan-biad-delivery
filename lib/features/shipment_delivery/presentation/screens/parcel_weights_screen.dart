@@ -119,13 +119,6 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const Divider(height: AppSpacing.xxl),
-          Text(
-            'قم بوزن كل طرد وادخال الوزن الفعلي',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
         ],
       ),
       // Grey/disabled until every parcel has a real weight.
@@ -247,15 +240,6 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                 value: _allFilled
                     ? '${_total.toStringAsFixed(2)} كجم'
                     : 'لم يوزن بعد',
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'سيُحسب سعر الشحنة من هذا الوزن الفعلي بعد تأكيد '
-                'الاستلام، وسيظهر لك سعر الشحنة وسعر التوصيل '
-                'والإجمالي كاملاً',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                ),
               ),
             ],
           ),

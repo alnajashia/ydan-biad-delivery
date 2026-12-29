@@ -149,48 +149,48 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
             child: LinearProgressIndicator(),
           ),
         PriceBreakdownCard(breakdown: breakdown),
-        const SizedBox(height: AppSpacing.lg),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.lg,
-            horizontal: AppSpacing.md,
-          ),
-          decoration: BoxDecoration(
-            color: context.secondaryTint,
-            borderRadius: AppRadius.borderLg,
-            border: Border.all(color: AppColors.secondary),
-          ),
-          child: Column(
-            children: [
-              Text(
-                breakdown.isPriced
-                    ? 'سيظهر هذا السعر للعميل على التطبيق'
-                    : _fetching
-                    ? 'جارٍ حساب السعر من الوزن الذي أدخلته…'
-                    : 'لم يحسب السعر بعد — تعذر حسابه الآن من الوزن '
-                          'الفعلي (${widget.totalWeightKg.toStringAsFixed(2)} كجم). '
-                          'يمكنك إعادة المحاولة، أو المتابعة وسيحسبه '
-                          'النظام عند تأكيد الاستلام برمز العميل، '
-                          'وسيظهر لك بعدها سعر الشحنة وسعر التوصيل '
-                          'والإجمالي كاملاً',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: context.onSecondaryTint,
-                  fontWeight: FontWeight.w700,
+        if (_fetching || _previewFailed) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.lg,
+              horizontal: AppSpacing.md,
+            ),
+            decoration: BoxDecoration(
+              color: context.secondaryTint,
+              borderRadius: AppRadius.borderLg,
+              border: Border.all(color: AppColors.secondary),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  _fetching
+                      ? 'جارٍ حساب السعر من الوزن الذي أدخلته…'
+                      : 'لم يحسب السعر بعد — تعذر حسابه الآن من الوزن '
+                            'الفعلي (${widget.totalWeightKg.toStringAsFixed(2)} كجم). '
+                            'يمكنك إعادة المحاولة، أو المتابعة وسيحسبه '
+                            'النظام عند تأكيد الاستلام برمز العميل، '
+                            'وسيظهر لك بعدها سعر الشحنة وسعر التوصيل '
+                            'والإجمالي كاملاً',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: context.onSecondaryTint,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              if (_previewFailed && !_fetching) ...[
-                const SizedBox(height: AppSpacing.md),
-                AppButton.secondary(
-                  label: 'إعادة حساب السعر',
-                  height: 44,
-                  onPressed: _loadPreview,
-                ),
+                if (_previewFailed && !_fetching) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton.secondary(
+                    label: 'إعادة حساب السعر',
+                    height: 44,
+                    onPressed: _loadPreview,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

@@ -197,7 +197,7 @@ void main() {
       expect(trip.totalWeightKg, 3.5);
       expect(trip.totalWeightLabel, '3.50 كجم');
       expect(trip.totalParcelsCount, 3);
-      expect(trip.totalParcelsLabel, '3 طرد');
+      expect(trip.totalParcelsLabel, '3 طرود');
     });
 
     test('unweighed shipment: partial labelled, never a fake total', () {
@@ -250,15 +250,15 @@ void main() {
         ),
       );
       expect(find.textContaining('لم يوزن بعد'), findsOneWidget);
-      expect(find.textContaining('إجمالي الطرود: 3 طرد'), findsOneWidget);
+      expect(find.textContaining('إجمالي الطرود: 3 طرود'), findsOneWidget);
 
       await tester.pumpWidget(
         wrapScreen(TransferTripDetailsScreen(trip: trip)),
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('إجمالي الطرود والوزن'), findsOneWidget);
-      expect(find.textContaining('1 طرد · 2.50 كجم'), findsOneWidget);
-      expect(find.textContaining('2 طرد · لم يوزن بعد'), findsOneWidget);
+      expect(find.textContaining('طرد واحد · 2.50 كجم'), findsOneWidget);
+      expect(find.textContaining('طردان · لم يوزن بعد'), findsOneWidget);
     });
 
     test('trip history: in-progress leaving a complete list becomes '

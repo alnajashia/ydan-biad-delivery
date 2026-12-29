@@ -107,14 +107,6 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          l10n.codeHint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
-        ),
         const SizedBox(height: AppSpacing.xl),
         OtpCodeField(
           controller: _controller,

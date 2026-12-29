@@ -53,7 +53,10 @@ void main() {
       expect(find.text('الإجمالي'), findsOneWidget);
       expect(find.text('لم يحسب بعد'), findsNWidgets(2));
       expect(find.textContaining('0 ريال'), findsNothing);
-      expect(find.textContaining('لم يحسب السعر بعد'), findsOneWidget);
+      // No explanatory box under the price details when no preview
+      // was attempted (2026-12-28 no-explanations rule); the box
+      // with the retry appears only while fetching / on failure.
+      expect(find.textContaining('لم يحسب السعر بعد'), findsNothing);
     });
 
     testWidgets('received screen shows backend breakdown, no back arrow', (

@@ -128,12 +128,6 @@ abstract class AppLocalizations {
   /// **'رمز تأكيد التسليم للفرع'**
   String get branchHandoverCode;
 
-  /// No description provided for @branchHandoverHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة'**
-  String get branchHandoverHint;
-
   /// No description provided for @callButton.
   ///
   /// In ar, this message translates to:
@@ -169,18 +163,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع'**
   String get phoneNumberInvalid;
-
-  /// No description provided for @checkLocationHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'يرجى التأكد من انك في الموقع الصحيح للمتابعة'**
-  String get checkLocationHint;
-
-  /// No description provided for @codeHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل الرمز'**
-  String get codeHint;
 
   /// No description provided for @codeLabel.
   ///
@@ -227,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @deliveredParcelsToRecipient.
   ///
   /// In ar, this message translates to:
-  /// **'تم تسليم {count} طرود للمستلم'**
+  /// **'{count, plural, =1{تم تسليم طرد واحد للمستلم} =2{تم تسليم طردين للمستلم} other{تم تسليم {count} طرود للمستلم}}'**
   String deliveredParcelsToRecipient(int count);
 
   /// No description provided for @deliveredSuccess.
@@ -452,12 +434,6 @@ abstract class AppLocalizations {
   /// **'هذا التطبيق مخصص للموصّلين فقط. حسابك ليس حساب موصّل.'**
   String get loginErrorNotCourier;
 
-  /// No description provided for @loginSubtitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'سجّل الدخول بحساب الموصّل الخاص بك لمتابعة مهامك'**
-  String get loginSubtitle;
-
   /// No description provided for @loginTitle.
   ///
   /// In ar, this message translates to:
@@ -659,7 +635,7 @@ abstract class AppLocalizations {
   /// No description provided for @parcelsCount.
   ///
   /// In ar, this message translates to:
-  /// **'{count} طرود'**
+  /// **'{count, plural, =1{طرد واحد} =2{طردان} other{{count} طرود}}'**
   String parcelsCount(int count);
 
   /// No description provided for @parcelsCountLabel.
@@ -679,12 +655,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الطرود'**
   String get parcelsSection;
-
-  /// No description provided for @passwordHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل كلمة المرور'**
-  String get passwordHint;
 
   /// No description provided for @passwordLabel.
   ///
@@ -776,12 +746,6 @@ abstract class AppLocalizations {
   /// **'استلام من المرسل'**
   String get pickupTab;
 
-  /// No description provided for @priceNoteCustomer.
-  ///
-  /// In ar, this message translates to:
-  /// **'سيظهر هذا السعر للعميل على التطبيق'**
-  String get priceNoteCustomer;
-
   /// No description provided for @pricingDetails.
   ///
   /// In ar, this message translates to:
@@ -797,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @receivedParcelsFromSender.
   ///
   /// In ar, this message translates to:
-  /// **'تم استلام {count} طرود من المرسل'**
+  /// **'{count, plural, =1{تم استلام طرد واحد من المرسل} =2{تم استلام طردين من المرسل} other{تم استلام {count} طرود من المرسل}}'**
   String receivedParcelsFromSender(int count);
 
   /// No description provided for @receivedStatusDone.
@@ -1028,18 +992,6 @@ abstract class AppLocalizations {
   /// **'تم التحقق من {done} من {total}'**
   String verifiedCountOf(int done, int total);
 
-  /// No description provided for @verifyAllDeclaredHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'يرجى التحقق من جميع الطرود المعلنة'**
-  String get verifyAllDeclaredHint;
-
-  /// No description provided for @verifyAllParcelsHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'يجب التحقق من تواجد جميع الطرود'**
-  String get verifyAllParcelsHint;
-
   /// No description provided for @verifyParcelsTitle.
   ///
   /// In ar, this message translates to:
@@ -1051,12 +1003,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عرض الموقع على الخريطة'**
   String get viewOnMapButton;
-
-  /// No description provided for @weighEachHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'قم بوزن كل طرد وادخال الوزن الفعلي'**
-  String get weighEachHint;
 
   /// No description provided for @weightsDoneButton.
   ///
@@ -1087,12 +1033,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'استعادة كلمة المرور'**
   String get forgotPasswordTitle;
-
-  /// No description provided for @forgotPasswordHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل رقم هاتفك وسنرسل لك رمز تحقق عبر رسالة نصية لتعيين كلمة مرور جديدة.'**
-  String get forgotPasswordHint;
 
   /// No description provided for @sendCodeButton.
   ///
@@ -1189,12 +1129,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تغيير كلمة المرور'**
   String get changePasswordTitle;
-
-  /// No description provided for @changePasswordHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'بياناتك الشخصية تديرها الإدارة ولا يمكن تعديلها من التطبيق، لكن يمكنك تغيير كلمة المرور الخاصة بك.'**
-  String get changePasswordHint;
 
   /// No description provided for @currentPasswordLabel.
   ///

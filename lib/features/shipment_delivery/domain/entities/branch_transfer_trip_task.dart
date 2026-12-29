@@ -1,3 +1,4 @@
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/number_parsing.dart';
 
 /// A branch-to-branch transfer trip assigned to this courier
@@ -138,7 +139,9 @@ class BranchTransferTripTask {
 
   String get totalParcelsLabel {
     final count = totalParcelsCount;
-    return count == null ? 'عدد الطرود غير متوفر بعد' : '$count طرد';
+    return count == null
+        ? 'عدد الطرود غير متوفر بعد'
+        : Formatters.parcels(count);
   }
 
   /// This trip in a later local state (history): the destination
@@ -306,8 +309,9 @@ class TransferTripShipment {
     return '${weight.toStringAsFixed(2)} كجم';
   }
 
-  String get parcelsLabel =>
-      parcelsCount == null ? 'عدد الطرود غير متوفر بعد' : '$parcelsCount طرد';
+  String get parcelsLabel => parcelsCount == null
+      ? 'عدد الطرود غير متوفر بعد'
+      : Formatters.parcels(parcelsCount!);
 
   Map<String, dynamic> toJson() => {
     'tracking_number': trackingNumber,

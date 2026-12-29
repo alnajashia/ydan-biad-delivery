@@ -230,13 +230,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.forgotPasswordHint,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
                 if (!_codeSent) ...[
                   AppTextField(
                     label: l10n.phoneLabel,
@@ -315,7 +308,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   AppTextField(
                     label: l10n.newPasswordLabel,
                     controller: _newPassword,
-                    hint: l10n.passwordHint,
                     // AppTextField adds the eye toggle itself.
                     obscureText: true,
                     textInputAction: TextInputAction.next,
@@ -328,7 +320,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   AppTextField(
                     label: l10n.confirmPasswordLabel,
                     controller: _confirmPassword,
-                    hint: l10n.passwordHint,
                     obscureText: true,
                     textInputAction: TextInputAction.done,
                     prefixIcon: Icons.lock_outline,

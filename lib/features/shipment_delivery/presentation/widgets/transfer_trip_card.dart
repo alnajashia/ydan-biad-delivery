@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/branch_transfer_trip_task.dart';
@@ -82,7 +83,7 @@ class TransferTripCard extends StatelessWidget {
                   color: context.colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text('${trip.shipmentCount} شحنة'),
+                Text(Formatters.shipments(trip.shipmentCount)),
                 const SizedBox(width: AppSpacing.md),
                 Icon(
                   Icons.scale_outlined,
