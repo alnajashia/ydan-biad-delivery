@@ -66,6 +66,7 @@ class _LocationScreenState extends State<LocationScreen> {
     final task = widget.task;
     return DeliveryScaffold(
       title: 'الموقع',
+      decorativeIcon: Icons.location_on_outlined,
       bottom: AppButton(
         label: _isPickup ? 'التالي' : 'تسليم الشحنة',
         height: 52,

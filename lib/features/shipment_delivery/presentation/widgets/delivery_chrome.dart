@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 
 /// The parcel glyph used by every parcel tile in the flow.
 const IconData parcelTileIcon = Icons.inventory_2_outlined;
@@ -20,6 +21,7 @@ class DeliveryScaffold extends StatelessWidget {
     this.header,
     this.bottom,
     this.showBack = true,
+    this.decorativeIcon = parcelTileIcon,
   });
 
   final String title;
@@ -27,6 +29,10 @@ class DeliveryScaffold extends StatelessWidget {
   final Widget? header;
   final Widget? bottom;
   final bool showBack;
+
+  /// Small decorative icon at the header's far end edge,
+  /// shown only when it fits beside the centred title.
+  final IconData? decorativeIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -36,27 +42,14 @@ class DeliveryScaffold extends StatelessWidget {
     final surface = context.colors.surface;
     return Scaffold(
       backgroundColor: surface,
-      appBar: AppBar(
+      // Ahmed's one-row header (2026-12-29): back at the start
+      // edge, title centred, small icon at the far end edge —
+      // never a back row above a title row.
+      appBar: AppScreenHeader(
+        title: title,
+        showBack: showBack,
+        decorativeIcon: decorativeIcon,
         backgroundColor: surface,
-        foregroundColor: context.colors.onSurface,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        leading: showBack
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_forward,
-                  color: context.colors.onSurface,
-                ),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
-        automaticallyImplyLeading: false,
       ),
       body: SafeArea(
         child: Column(
@@ -226,12 +219,9 @@ class _FullMapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الموقع على الخريطة'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_forward),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+      appBar: const AppScreenHeader(
+        title: 'الموقع على الخريطة',
+        decorativeIcon: Icons.map_outlined,
       ),
       body: Directionality(
         textDirection: TextDirection.ltr,

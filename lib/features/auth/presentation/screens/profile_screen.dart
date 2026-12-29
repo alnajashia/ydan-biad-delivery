@@ -5,6 +5,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../theme/presentation/cubit/locale_cubit.dart';
 import '../../../theme/presentation/widgets/theme_mode_picker.dart';
@@ -21,7 +22,10 @@ class ProfileScreen extends StatelessWidget {
     final user = context.watch<AuthCubit>().currentUser;
     final theme = context.textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileTitle), centerTitle: true),
+      appBar: AppScreenHeader(
+        title: l10n.profileTitle,
+        decorativeIcon: Icons.person_outline,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [

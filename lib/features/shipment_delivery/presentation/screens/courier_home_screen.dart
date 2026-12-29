@@ -8,6 +8,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -166,9 +167,9 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
     final l10n = context.l10n;
     final current = _currentTask;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.homeTitle),
-        centerTitle: true,
+      appBar: AppScreenHeader(
+        title: l10n.homeTitle,
+        showBack: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.star_outline),

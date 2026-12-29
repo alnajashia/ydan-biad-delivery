@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
@@ -247,7 +248,11 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     final items = _filtered;
     final trips = _filteredTrips;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.assignedTasksTitle), centerTitle: true),
+      appBar: AppScreenHeader(
+        title: l10n.assignedTasksTitle,
+        showBack: false,
+        decorativeIcon: Icons.assignment_outlined,
+      ),
       body: Column(
         children: [
           Padding(
