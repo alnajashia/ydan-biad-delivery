@@ -6,6 +6,7 @@ import '../../../../core/errors/error_messages.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/app_notification.dart';
 import '../cubit/notifications_cubit.dart';
@@ -34,9 +35,12 @@ class _NotificationsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.notificationsTitle),
-        centerTitle: true,
+      // Both actions stay in the one header row, icon-only:
+      // the old wide «تحديد الكل كمقروء» text button crowded
+      // the centred title, so it shrinks to its icon + tooltip.
+      appBar: AppScreenHeader(
+        title: l10n.notificationsTitle,
+        showBack: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -47,12 +51,12 @@ class _NotificationsView extends StatelessWidget {
             builder: (context, state) {
               final hasUnread =
                   state is NotificationsLoaded && state.unreadCount > 0;
-              return TextButton.icon(
+              return IconButton(
+                tooltip: l10n.markAllRead,
                 onPressed: hasUnread
                     ? () => context.read<NotificationsCubit>().markAllRead()
                     : null,
                 icon: const Icon(Icons.done_all),
-                label: Text(l10n.markAllRead),
               );
             },
           ),

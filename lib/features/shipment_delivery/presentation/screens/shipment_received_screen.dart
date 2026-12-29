@@ -45,6 +45,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
       canPop: false,
       child: DeliveryScaffold(
         title: 'استلام الشحنة',
+        decorativeIcon: Icons.check_circle_outline,
         showBack: false,
         header: Text(
           task.displayShipmentNumber,

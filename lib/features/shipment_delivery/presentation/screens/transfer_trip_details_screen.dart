@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/info_icon_button.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/branch_transfer_trip_task.dart';
@@ -99,9 +100,9 @@ class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
     final theme = context.textTheme;
     final code = trip.transferCode;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('رحلة نقل بين فرعين'),
-        centerTitle: true,
+      appBar: const AppScreenHeader(
+        title: 'رحلة نقل بين فرعين',
+        decorativeIcon: Icons.route_outlined,
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
