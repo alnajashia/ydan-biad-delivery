@@ -24,10 +24,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get branchHandoverCode => 'Branch handover confirmation code';
 
   @override
-  String get branchHandoverHint =>
-      'Give this code to the branch employee when you hand the shipment over to the branch';
-
-  @override
   String get callButton => 'Call';
 
   @override
@@ -47,13 +43,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phoneNumberInvalid =>
       'This phone number is not valid, so it cannot be contacted — check the number or contact the branch';
-
-  @override
-  String get checkLocationHint =>
-      'Please make sure you are at the correct location to continue';
-
-  @override
-  String get codeHint => 'Enter the code';
 
   @override
   String get codeLabel => 'Verification code';
@@ -78,7 +67,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deliveredParcelsToRecipient(int count) {
-    return '$count parcels delivered to the recipient';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parcels delivered to the recipient',
+      one: '1 parcel delivered to the recipient',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -201,10 +196,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This app is for couriers only. Your account is not a courier account.';
 
   @override
-  String get loginSubtitle =>
-      'Log in with your courier account to follow your tasks';
-
-  @override
   String get loginTitle => 'Log in';
 
   @override
@@ -305,7 +296,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String parcelsCount(int count) {
-    return '$count parcels';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parcels',
+      one: '1 parcel',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -316,9 +313,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parcelsSection => 'Parcels';
-
-  @override
-  String get passwordHint => 'Enter your password';
 
   @override
   String get passwordLabel => 'Password';
@@ -368,10 +362,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickupTab => 'Pickups';
 
   @override
-  String get priceNoteCustomer =>
-      'This price will be shown to the customer in the app';
-
-  @override
   String get pricingDetails => 'Pricing details';
 
   @override
@@ -379,7 +369,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String receivedParcelsFromSender(int count) {
-    return '$count parcels received from the sender';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parcels received from the sender',
+      one: '1 parcel received from the sender',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -502,19 +498,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get verifyAllDeclaredHint => 'Please verify all declared parcels';
-
-  @override
-  String get verifyAllParcelsHint => 'All parcels must be verified as present';
-
-  @override
   String get verifyParcelsTitle => 'Parcel verification';
 
   @override
   String get viewOnMapButton => 'View location on the map';
-
-  @override
-  String get weighEachHint => 'Weigh each parcel and enter its actual weight';
 
   @override
   String get weightsDoneButton => 'Weights entered';
@@ -530,10 +517,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgotPasswordTitle => 'Recover password';
-
-  @override
-  String get forgotPasswordHint =>
-      'Enter your phone number and we will text you a verification code to set a new password.';
 
   @override
   String get sendCodeButton => 'Send verification code';
@@ -586,10 +569,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changePasswordTitle => 'Change password';
-
-  @override
-  String get changePasswordHint =>
-      'Your personal data is managed by the administration and cannot be edited in the app, but you can change your own password.';
 
   @override
   String get currentPasswordLabel => 'Current password';

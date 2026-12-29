@@ -94,14 +94,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        l10n.loginSubtitle,
-                        textAlign: TextAlign.center,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: context.colors.onSurfaceVariant,
-                        ),
-                      ),
                       const SizedBox(height: AppSpacing.xxl),
                       AppTextField(
                         label: l10n.phoneLabel,
@@ -123,7 +115,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       AppTextField(
                         label: l10n.passwordLabel,
                         controller: _password,
-                        hint: l10n.passwordHint,
                         // AppTextField adds the eye toggle itself.
                         obscureText: true,
                         textInputAction: TextInputAction.done,

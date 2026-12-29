@@ -153,17 +153,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.changePasswordHint,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
                 AppTextField(
                   label: l10n.currentPasswordLabel,
                   controller: _currentPassword,
-                  hint: l10n.passwordHint,
                   // AppTextField adds the eye toggle itself.
                   obscureText: true,
                   textInputAction: TextInputAction.next,
@@ -176,7 +168,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 AppTextField(
                   label: l10n.newPasswordLabel,
                   controller: _newPassword,
-                  hint: l10n.passwordHint,
                   obscureText: true,
                   textInputAction: TextInputAction.next,
                   prefixIcon: Icons.lock_reset_outlined,
@@ -188,7 +179,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 AppTextField(
                   label: l10n.confirmPasswordLabel,
                   controller: _confirmPassword,
-                  hint: l10n.passwordHint,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   prefixIcon: Icons.lock_outline,

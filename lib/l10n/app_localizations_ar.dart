@@ -24,10 +24,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get branchHandoverCode => 'رمز تأكيد التسليم للفرع';
 
   @override
-  String get branchHandoverHint =>
-      'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد انك قمت بتسليم الشحنة';
-
-  @override
   String get callButton => 'اتصال';
 
   @override
@@ -47,13 +43,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get phoneNumberInvalid =>
       'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع';
-
-  @override
-  String get checkLocationHint =>
-      'يرجى التأكد من انك في الموقع الصحيح للمتابعة';
-
-  @override
-  String get codeHint => 'أدخل الرمز';
 
   @override
   String get codeLabel => 'رمز التحقق';
@@ -78,7 +67,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String deliveredParcelsToRecipient(int count) {
-    return 'تم تسليم $count طرود للمستلم';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم تسليم $count طرود للمستلم',
+      two: 'تم تسليم طردين للمستلم',
+      one: 'تم تسليم طرد واحد للمستلم',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -198,10 +194,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا التطبيق مخصص للموصّلين فقط. حسابك ليس حساب موصّل.';
 
   @override
-  String get loginSubtitle =>
-      'سجّل الدخول بحساب الموصّل الخاص بك لمتابعة مهامك';
-
-  @override
   String get loginTitle => 'تسجيل الدخول';
 
   @override
@@ -302,7 +294,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String parcelsCount(int count) {
-    return '$count طرود';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طرود',
+      two: 'طردان',
+      one: 'طرد واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -313,9 +312,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get parcelsSection => 'الطرود';
-
-  @override
-  String get passwordHint => 'أدخل كلمة المرور';
 
   @override
   String get passwordLabel => 'كلمة المرور';
@@ -364,9 +360,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pickupTab => 'استلام من المرسل';
 
   @override
-  String get priceNoteCustomer => 'سيظهر هذا السعر للعميل على التطبيق';
-
-  @override
   String get pricingDetails => 'تفاصيل التسعير';
 
   @override
@@ -374,7 +367,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String receivedParcelsFromSender(int count) {
-    return 'تم استلام $count طرود من المرسل';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استلام $count طرود من المرسل',
+      two: 'تم استلام طردين من المرسل',
+      one: 'تم استلام طرد واحد من المرسل',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -497,19 +497,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get verifyAllDeclaredHint => 'يرجى التحقق من جميع الطرود المعلنة';
-
-  @override
-  String get verifyAllParcelsHint => 'يجب التحقق من تواجد جميع الطرود';
-
-  @override
   String get verifyParcelsTitle => 'التحقق من الطرود';
 
   @override
   String get viewOnMapButton => 'عرض الموقع على الخريطة';
-
-  @override
-  String get weighEachHint => 'قم بوزن كل طرد وادخال الوزن الفعلي';
 
   @override
   String get weightsDoneButton => 'تم ادخال الاوزان';
@@ -525,10 +516,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get forgotPasswordTitle => 'استعادة كلمة المرور';
-
-  @override
-  String get forgotPasswordHint =>
-      'أدخل رقم هاتفك وسنرسل لك رمز تحقق عبر رسالة نصية لتعيين كلمة مرور جديدة.';
 
   @override
   String get sendCodeButton => 'إرسال رمز التحقق';
@@ -581,10 +568,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get changePasswordTitle => 'تغيير كلمة المرور';
-
-  @override
-  String get changePasswordHint =>
-      'بياناتك الشخصية تديرها الإدارة ولا يمكن تعديلها من التطبيق، لكن يمكنك تغيير كلمة المرور الخاصة بك.';
 
   @override
   String get currentPasswordLabel => 'كلمة المرور الحالية';

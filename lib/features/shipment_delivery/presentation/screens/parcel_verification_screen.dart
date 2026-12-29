@@ -57,13 +57,6 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
               color: AppColors.secondary,
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'يرجى التحقق من جميع الطرود المعلنة',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
         ],
       ),
       bottom: AppButton(

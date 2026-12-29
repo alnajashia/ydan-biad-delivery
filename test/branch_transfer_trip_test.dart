@@ -50,9 +50,7 @@ void main() {
   });
 
   test('scheduled trip has no code before keeper handover', () {
-    final trip = BranchTransferTripTask.fromJson(
-      tripJson(status: 'scheduled'),
-    );
+    final trip = BranchTransferTripTask.fromJson(tripJson(status: 'scheduled'));
     expect(trip.isInProgress, isFalse);
     expect(trip.transferCode, isNull);
   });
@@ -60,23 +58,25 @@ void main() {
   testWidgets('card shows route, count and قيد الإنجاز', (tester) async {
     final trip = BranchTransferTripTask.fromJson(tripJson());
     await tester.pumpWidget(
-      wrapScreen(Scaffold(body: TransferTripCard(trip: trip, onTap: () {}))),
+      wrapScreen(
+        Scaffold(
+          body: TransferTripCard(trip: trip, onTap: () {}),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('رحلة نقل بين فرعين'), findsOneWidget);
     expect(find.textContaining('فرع الاستلام: فرع السبعين'), findsOneWidget);
     expect(find.textContaining('فرع التسليم: فرع التحرير'), findsOneWidget);
     expect(find.text('قيد الإنجاز'), findsOneWidget);
-    expect(find.textContaining('2 شحنة'), findsOneWidget);
+    expect(find.textContaining('شحنتان'), findsOneWidget);
   });
 
   testWidgets('details summary shows keeper code and shipments', (
     tester,
   ) async {
     final trip = BranchTransferTripTask.fromJson(tripJson());
-    await tester.pumpWidget(
-      wrapScreen(TransferTripDetailsScreen(trip: trip)),
-    );
+    await tester.pumpWidget(wrapScreen(TransferTripDetailsScreen(trip: trip)));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('رمز الرحلة الذي تعطيه لأمين مخزن فرع التسليم'),

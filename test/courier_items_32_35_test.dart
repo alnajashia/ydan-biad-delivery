@@ -30,9 +30,7 @@ Widget wrapThemed(Widget child, {required bool dark}) => MaterialApp(
 
 void main() {
   group('32 night mode applies on courier pages/cards', () {
-    testWidgets('dark: task card is a dark surface, not white', (
-      tester,
-    ) async {
+    testWidgets('dark: task card is a dark surface, not white', (tester) async {
       final store = await testTaskStore();
       await tester.pumpWidget(
         wrapThemed(
@@ -65,15 +63,10 @@ void main() {
       expect(find.text('عبدالله جعفر'), findsOneWidget);
     });
 
-    testWidgets('dark: delivery scaffold does not force light', (
-      tester,
-    ) async {
+    testWidgets('dark: delivery scaffold does not force light', (tester) async {
       await tester.pumpWidget(
         wrapThemed(
-          const DeliveryScaffold(
-            title: 'الموقع',
-            children: [Text('محتوى')],
-          ),
+          const DeliveryScaffold(title: 'الموقع', children: [Text('محتوى')]),
           dark: true,
         ),
       );
@@ -169,10 +162,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         wrapScreen(
-          LocationScreen(
-            task: pickupTask(),
-            kind: DeliveryLocationKind.pickup,
-          ),
+          LocationScreen(task: pickupTask(), kind: DeliveryLocationKind.pickup),
         ),
       );
       await tester.pump();
@@ -183,9 +173,7 @@ void main() {
   });
 
   group('34 «تفاصيل الطرود» opens parcel details, not verification', () {
-    testWidgets('details tile opens read-only parcels details', (
-      tester,
-    ) async {
+    testWidgets('details tile opens read-only parcels details', (tester) async {
       await tester.pumpWidget(
         wrapScreen(
           DeliveryTaskDetailsScreen(
@@ -223,7 +211,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('التحقق من الطرود'), 200);
       await tester.tap(find.text('التحقق من الطرود'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('يرجى التحقق من جميع الطرود'), findsOneWidget);
+      expect(find.text('التحقق من الطرود'), findsWidgets);
+      expect(find.textContaining('يرجى التحقق'), findsNothing);
     });
   });
 
@@ -259,9 +248,9 @@ void main() {
         ..['pickup_address'] = null
         ..['pickup_latitude'] = null
         ..['pickup_longitude'] = null;
-      final updated = DeliveryTask.fromJson(json).withFallbackFrom(
-        pickupTask(),
-      );
+      final updated = DeliveryTask.fromJson(
+        json,
+      ).withFallbackFrom(pickupTask());
       expect(updated.totalWeightKg, 6.8);
       expect(updated.totalPriceRial, 4500);
       expect(updated.senderName, 'عبدالله جعفر');

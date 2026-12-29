@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
@@ -78,7 +79,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'تم استلام ${task.parcelCount} طرود من العميل',
+            'تم استلام ${Formatters.arabicCount(task.parcelCount, one: 'طرد واحد', two: 'طردين', plural: 'طرود')} من العميل',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge,
           ),
@@ -154,14 +155,6 @@ class ShipmentReceivedScreen extends StatelessWidget {
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: context.colors.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'اعط هذا الرمز لموظف الفرع عند تسليم الشحنة للفرع للتأكيد '
-                  'انك قمت بتسليم الشحنة',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
                   ),
                 ),
               ],

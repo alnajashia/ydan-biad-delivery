@@ -66,22 +66,10 @@ class _LocationScreenState extends State<LocationScreen> {
     final task = widget.task;
     return DeliveryScaffold(
       title: 'الموقع',
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppButton(
-            label: _isPickup ? 'التالي' : 'تسليم الشحنة',
-            height: 52,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'يرجى التأكد من انك في الموقع الصحيح للمتابعة',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
-        ],
+      bottom: AppButton(
+        label: _isPickup ? 'التالي' : 'تسليم الشحنة',
+        height: 52,
+        onPressed: () => Navigator.of(context).pop(true),
       ),
       children: [
         if (_point != null)
