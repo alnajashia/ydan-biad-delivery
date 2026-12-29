@@ -194,12 +194,7 @@ Future<void> openOnGoogleMaps(
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'لا يوجد موقع محدد لهذا العميل بعد — اعتمد على العنوان '
-            'المكتوب أو اتصل بالعميل',
-          ),
-        ),
+        const SnackBar(content: Text('لا يوجد موقع محدد لهذا العميل بعد')),
       );
     return;
   }

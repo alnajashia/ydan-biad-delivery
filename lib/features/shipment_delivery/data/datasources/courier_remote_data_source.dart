@@ -147,11 +147,7 @@ class CourierRemoteDataSource {
         : null;
     if (breakdown == null) {
       throw ServerException(
-        const ErrorModel(
-          statusCode: 0,
-          message:
-              'تعذر حساب السعر الآن، وسيُحسب من الوزن الفعلي بعد تأكيد الاستلام.',
-        ),
+        const ErrorModel(statusCode: 0, message: 'تعذر حساب السعر الآن'),
       );
     }
     return breakdown;

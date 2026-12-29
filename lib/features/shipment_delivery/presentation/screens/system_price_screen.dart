@@ -166,13 +166,9 @@ class _SystemPriceScreenState extends State<SystemPriceScreen> {
               children: [
                 Text(
                   _fetching
-                      ? 'جارٍ حساب السعر من الوزن الذي أدخلته…'
-                      : 'لم يحسب السعر بعد — تعذر حسابه الآن من الوزن '
-                            'الفعلي (${widget.totalWeightKg.toStringAsFixed(2)} كجم). '
-                            'يمكنك إعادة المحاولة، أو المتابعة وسيحسبه '
-                            'النظام عند تأكيد الاستلام برمز العميل، '
-                            'وسيظهر لك بعدها سعر الشحنة وسعر التوصيل '
-                            'والإجمالي كاملاً',
+                      ? 'جارٍ حساب السعر…'
+                      : 'لم يحسب السعر بعد — الوزن الفعلي '
+                            '${widget.totalWeightKg.toStringAsFixed(2)} كجم',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: context.onSecondaryTint,

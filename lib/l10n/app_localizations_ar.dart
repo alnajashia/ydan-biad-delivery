@@ -33,16 +33,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneNotAvailable => 'رقم الهاتف غير متوفر بعد';
 
   @override
-  String get senderPhoneMissing =>
-      'رقم هاتف المرسل غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه';
+  String get senderPhoneMissing => 'رقم هاتف المرسل غير متوفر';
 
   @override
-  String get recipientPhoneMissing =>
-      'رقم هاتف المستلم غير متوفر في بيانات هذه المهمة — تواصل مع الفرع للحصول عليه';
+  String get recipientPhoneMissing => 'رقم هاتف المستلم غير متوفر';
 
   @override
-  String get phoneNumberInvalid =>
-      'رقم الهاتف غير صحيح، لا يمكن التواصل به — تحقق من الرقم أو تواصل مع الفرع';
+  String get phoneNumberInvalid => 'رقم الهاتف غير صحيح';
 
   @override
   String get codeLabel => 'رمز التحقق';
@@ -109,16 +106,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get detailsPickupTitle => 'تفاصيل طلب الاستلام';
 
   @override
-  String get emptyAssignedTasks => 'لا توجد مهام مسندة إليك';
+  String get emptyAssignedTasks => 'لا توجد مهام بعد';
 
   @override
-  String get emptyDeliveryTasks => 'لا توجد مهام توصيل مسندة إليك حالياً';
+  String get emptyDeliveryTasks => 'لا توجد مهام توصيل بعد';
 
   @override
-  String get emptyNotifications => 'لا توجد إشعارات حالياً';
+  String get emptyNotifications => 'لا توجد إشعارات بعد';
 
   @override
-  String get emptyPickupTasks => 'لا توجد مهام استلام مسندة إليك حالياً';
+  String get emptyPickupTasks => 'لا توجد مهام استلام بعد';
 
   @override
   String get favoritesEmpty => 'لا توجد مهام مفضلة بعد';
@@ -157,7 +154,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeDoneTasks => 'المهام المنجزة';
 
   @override
-  String get homeNoCurrentTask => 'لا توجد مهمة تعمل عليها حالياً';
+  String get homeNoCurrentTask => 'لا توجد مهمة حالية';
 
   @override
   String get homeRemainingTasks => 'المهام المتبقية';
@@ -407,8 +404,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routeLabel => 'المسار';
 
   @override
-  String get sameCodeNote =>
-      'هذا هو نفس رمز الاستلام الذي أعطاك إياه المرسل — أعطه لموظف الفرع عند تسليم الشحنة';
+  String get sameCodeNote => 'هذا هو نفس رمز الاستلام';
 
   @override
   String get senderBranchLabel => 'فرع الاستلام';

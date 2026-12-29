@@ -33,16 +33,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneNotAvailable => 'Phone number not available yet';
 
   @override
-  String get senderPhoneMissing =>
-      'The sender\'s phone number is not in this task\'s data — contact the branch to get it';
+  String get senderPhoneMissing => 'Sender phone number is not available';
 
   @override
-  String get recipientPhoneMissing =>
-      'The recipient\'s phone number is not in this task\'s data — contact the branch to get it';
+  String get recipientPhoneMissing => 'Recipient phone number is not available';
 
   @override
-  String get phoneNumberInvalid =>
-      'This phone number is not valid, so it cannot be contacted — check the number or contact the branch';
+  String get phoneNumberInvalid => 'Invalid phone number';
 
   @override
   String get codeLabel => 'Verification code';
@@ -109,18 +106,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailsPickupTitle => 'Pickup request details';
 
   @override
-  String get emptyAssignedTasks => 'No tasks assigned to you';
+  String get emptyAssignedTasks => 'No tasks yet';
 
   @override
-  String get emptyDeliveryTasks =>
-      'No delivery tasks are assigned to you right now';
+  String get emptyDeliveryTasks => 'No delivery tasks yet';
 
   @override
   String get emptyNotifications => 'No notifications yet';
 
   @override
-  String get emptyPickupTasks =>
-      'No pickup tasks are assigned to you right now';
+  String get emptyPickupTasks => 'No pickup tasks yet';
 
   @override
   String get favoritesEmpty => 'No favorite tasks yet';
@@ -159,7 +154,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDoneTasks => 'Completed tasks';
 
   @override
-  String get homeNoCurrentTask => 'No task in progress right now';
+  String get homeNoCurrentTask => 'No current task';
 
   @override
   String get homeRemainingTasks => 'Remaining tasks';
@@ -408,8 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeLabel => 'Route';
 
   @override
-  String get sameCodeNote =>
-      'This is the same pickup code the sender gave you — give it to the branch employee when handing the shipment over';
+  String get sameCodeNote => 'This is the same pickup code';
 
   @override
   String get senderBranchLabel => 'Pickup branch';
