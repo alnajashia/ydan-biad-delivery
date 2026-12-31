@@ -279,6 +279,40 @@ class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
                                       color: context.colors.onSurfaceVariant,
                                     ),
                                   ),
+                                if (shipment.parcels.isNotEmpty)
+                                  Theme(
+                                    data: Theme.of(context).copyWith(
+                                      dividerColor: Colors.transparent,
+                                    ),
+                                    child: ExpansionTile(
+                                      tilePadding: EdgeInsets.zero,
+                                      dense: true,
+                                      title: Text(
+                                        'الطرود: ${shipment.parcelsLabel}',
+                                        style: theme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      children: [
+                                        for (var i = 0;
+                                            i < shipment.parcels.length;
+                                            i++)
+                                          Align(
+                                            alignment:
+                                                AlignmentDirectional.centerStart,
+                                            child: Text(
+                                              'الطرد ${i + 1}: '
+                                              '${shipment.parcels[i].typeLabel} • '
+                                              'عدد العناصر: '
+                                              '${shipment.parcels[i].itemCount} • '
+                                              'الوزن: '
+                                              '${shipment.parcels[i].weightKg == null ? 'لم يوزن بعد' : '${shipment.parcels[i].weightKg!.toStringAsFixed(2)} كجم'}',
+                                              style: theme.bodySmall,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

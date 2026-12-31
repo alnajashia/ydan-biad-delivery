@@ -1,6 +1,7 @@
 import '../../../../core/reference/reference_data.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/number_parsing.dart';
+import 'delivery_task.dart';
 
 /// A branch-to-branch transfer trip assigned to this courier
 /// (kind=branch_transfer_trip, Ahmed 2026-12-28): one task carrying
@@ -347,6 +348,7 @@ class TransferTripShipment {
     this.recipientName,
     this.totalWeightKg,
     this.parcelsCount,
+    this.parcels = const [],
   });
 
   final String trackingNumber;
@@ -356,6 +358,10 @@ class TransferTripShipment {
   /// («لم يوزن بعد») — never a fabricated 0.
   final double? totalWeightKg;
   final int? parcelsCount;
+
+  /// Parcel rows embedded by the backend (type / item count /
+  /// weight) for the shipment dropdown (Ahmed, 2027-01-01).
+  final List<DeliveryParcel> parcels;
 
   /// «2.50 كجم», or «لم يوزن بعد» — never silently omitted.
   String get weightLabel {
@@ -373,6 +379,7 @@ class TransferTripShipment {
     'recipient_name': recipientName,
     'total_weight': totalWeightKg,
     'parcels_count': parcelsCount,
+    'parcels': parcels.map((e) => e.toJson()).toList(),
   };
 
   factory TransferTripShipment.fromJson(Map<String, dynamic> json) {
@@ -433,6 +440,9 @@ class TransferTripShipment {
                 json['parcelsCount'],
           ) ??
           (parcels.isNotEmpty ? parcels.length : null),
+      parcels: parcels
+          .map((e) => DeliveryParcel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
 }
