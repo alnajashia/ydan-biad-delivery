@@ -6,6 +6,7 @@ import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
 import 'core/errors/error_messages.dart';
 import 'core/network/session_guard.dart';
+import 'core/reference/reference_data.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_validators.dart';
 import 'core/widgets/app_states.dart';
@@ -53,7 +54,19 @@ class YdanBiadApp extends StatelessWidget {
             builder: (context, locale) {
               AppValidators.locale = locale.languageCode;
               ErrorMessageLocale.languageCode = locale.languageCode;
-              return MaterialApp(
+              return ValueListenableBuilder<int>(
+                valueListenable: ReferenceLabels.revision,
+                builder: (context, _, _) => _materialApp(locale, themeMode),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _materialApp(Locale locale, ThemeMode themeMode) {
+    return MaterialApp(
                 title: AppConfig.appName,
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light,
@@ -76,10 +89,5 @@ class YdanBiadApp extends StatelessWidget {
                   },
                 ),
               );
-            },
-          );
-        },
-      ),
-    );
   }
 }

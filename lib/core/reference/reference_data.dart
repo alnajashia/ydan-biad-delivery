@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../constants/api_endpoints.dart';
 import '../constants/app_enums.dart';
 import '../constants/storage_keys.dart';
@@ -195,6 +197,16 @@ class ReferenceData {
 abstract final class ReferenceLabels {
   static ReferenceData current = ReferenceData.fallback;
 
+  /// Bumped whenever a fetched/cached payload replaces the
+  /// labels, so the root widget rebuilds and a backend-renamed
+  /// status label shows without restarting the app.
+  static final ValueNotifier<int> revision = ValueNotifier(0);
+
+  static void replaced(ReferenceData data) {
+    current = data;
+    revision.value++;
+  }
+
   static bool get _english => ErrorMessageLocale.isEnglish;
 
   /// Shipment status label from the reference payload, or null
@@ -244,7 +256,7 @@ class ReferenceStore {
     if (raw != null) {
       try {
         final parsed = ReferenceData.fromJson(jsonDecode(raw));
-        if (parsed != null) ReferenceLabels.current = parsed;
+        if (parsed != null) ReferenceLabels.replaced(parsed);
       } catch (_) {
         // A corrupt cache never blocks startup: fallback labels.
       }
@@ -278,7 +290,7 @@ class ReferenceStore {
   Future<void> _save(Object? data, String? etag) async {
     final parsed = ReferenceData.fromJson(data);
     if (parsed == null) return;
-    ReferenceLabels.current = parsed;
+    ReferenceLabels.replaced(parsed);
     await _cache.setString(
       StorageKeys.referencePayload,
       jsonEncode(parsed.raw),
