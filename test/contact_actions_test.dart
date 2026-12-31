@@ -158,6 +158,8 @@ void main() {
       expect(find.text('رقم الهاتف غير متوفر بعد'), findsOneWidget);
       expect(find.text('777123456'), findsNothing);
 
+      await tester.ensureVisible(find.text('واتساب'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('واتساب'));
       await tester.pumpAndSettle();
       expect(find.textContaining('رقم هاتف المرسل غير متوفر'), findsOneWidget);
