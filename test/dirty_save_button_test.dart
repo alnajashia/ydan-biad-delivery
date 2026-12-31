@@ -69,9 +69,10 @@ ElevatedButton _submitButton(WidgetTester tester, String label) {
 void main() {
   test('disabled primary button is flat grey, enabled is orange', () {
     final style = AppTheme.light.elevatedButtonTheme.style!;
+    // Customer app's disabled grey (Ahmed, 2026-12-31 unify).
     expect(
       style.backgroundColor!.resolve({WidgetState.disabled}),
-      AppColors.border,
+      const Color(0xFFD8DADE),
     );
     expect(style.backgroundColor!.resolve({}), AppColors.primary);
   });
