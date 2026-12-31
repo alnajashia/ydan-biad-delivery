@@ -167,7 +167,7 @@
   "routeLabel": "Route",
   "sameCodeNote": "This is the same pickup code",
   "senderBranchLabel": "Sending branch",
-  "shipmentNumber": "Shipment no.",
+  "shipmentNumber": "Shipment code",
   "shippingChargeLabel": "Shipping charge (route + weight)",
   "showOnMap": "Show on map",
   "showOnMapButton": "Show on map",

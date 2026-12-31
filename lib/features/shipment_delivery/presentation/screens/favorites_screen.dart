@@ -139,7 +139,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
             child: AppSearchField(
               controller: _searchCtrl,
-              hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف',
+              hintText: 'ابحث برمز الشحنة أو الاسم أو الهاتف',
               query: _query,
               onClear: () {
                 _searchCtrl.clear();

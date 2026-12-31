@@ -408,7 +408,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get senderBranchLabel => 'Sending branch';
 
   @override
-  String get shipmentNumber => 'Shipment no.';
+  String get shipmentNumber => 'Shipment code';
 
   @override
   String get shippingChargeLabel => 'Shipping charge (route + weight)';

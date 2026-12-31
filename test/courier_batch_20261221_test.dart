@@ -16,7 +16,7 @@ void main() {
       final noTracking = DeliveryTask.fromJson(
         pickupTaskJson()..['tracking_number'] = '',
       );
-      expect(noTracking.displayShipmentNumber, 'رقم الشحنة غير متوفر بعد');
+      expect(noTracking.displayShipmentNumber, 'رمز الشحنة غير متوفر بعد');
       expect(noTracking.displayShipmentNumber, isNot(contains('12525')));
     });
 

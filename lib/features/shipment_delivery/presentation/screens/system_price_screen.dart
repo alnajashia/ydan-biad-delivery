@@ -273,7 +273,6 @@ class PriceBreakdownCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'الإجمالي',
@@ -308,13 +307,16 @@ class _PriceRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: theme.textTheme.bodyLarge),
-          Flexible(
+          SizedBox(
+            width: 140,
+            child: Text(label, style: theme.textTheme.bodyLarge),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Text(
               value,
-              textAlign: TextAlign.end,
+              textAlign: TextAlign.start,
               style: theme.textTheme.bodyLarge,
             ),
           ),

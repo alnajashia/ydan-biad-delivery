@@ -510,7 +510,7 @@ class DeliveryTask {
   /// issued one yet.
   String get displayShipmentNumber => trackingNumber.trim().isNotEmpty
       ? trackingNumber.trim()
-      : 'رقم الشحنة غير متوفر بعد';
+      : 'رمز الشحنة غير متوفر بعد';
 
   /// Round-trip for the on-device task cache — the same keys
   /// [DeliveryTask.fromJson] reads, so a cached task parses back

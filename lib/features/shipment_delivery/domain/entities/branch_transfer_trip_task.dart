@@ -78,7 +78,7 @@ class BranchTransferTripTask {
   /// Trip number for display — never the database id.
   String get displayTripNumber => tripNumber.trim().isNotEmpty
       ? tripNumber.trim()
-      : 'رقم الرحلة غير متوفر بعد';
+      : 'رمز الرحلة غير متوفر بعد';
 
   bool get isScheduled => status == 'scheduled';
   bool get isInProgress => status == 'in_progress';

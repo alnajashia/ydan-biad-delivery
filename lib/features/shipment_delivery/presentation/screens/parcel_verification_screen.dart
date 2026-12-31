@@ -149,6 +149,13 @@ class _ParcelVerifyCard extends StatelessWidget {
                         color: context.colors.onSurfaceVariant,
                       ),
                     ),
+                    Text(
+                      'عدد العناصر: ${parcel.itemCount}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     // The parcel's real weight, or «لم يوزن بعد»
                     // while it has not been weighed — never silent.
                     Text(
