@@ -145,10 +145,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.changePasswordTitle,
-        decorativeIcon: Icons.lock_outline,
-      ),
+      appBar: AppScreenHeader(title: l10n.changePasswordTitle),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),

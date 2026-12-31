@@ -145,7 +145,6 @@
   "hidePassword": "إخفاء كلمة المرور",
   "phoneCopied": "تم نسخ رقم الهاتف",
   "phoneHint": "7XX XXX XXX",
-  "phoneInvalid": "أدخل رقم هاتف يمني صحيح يبدأ بـ 7",
   "phoneLabel": "رقم الهاتف",
   "phoneRequired": "أدخل رقم الهاتف",
   "pickupAddressTitle": "عنوان الاستلام",
@@ -227,5 +226,13 @@
   "notWeighedYet": "لم يوزن بعد",
   "priceNotCalculatedYet": "لم يحسب بعد",
   "notArrivedSenderBranchYet": "لم تُسلَّم بعد",
-  "receiverBranchUnknown": "غير محدد بعد"
+  "receiverBranchUnknown": "غير محدد بعد",
+  "codeCopied": "تم نسخ الرمز",
+  "copyCode": "نسخ الرمز",
+  "notifSearch": "ابحث في الإشعارات...",
+  "notifFilter": "فلترة الإشعارات",
+  "filterLastDay": "آخر يوم",
+  "filterLastWeek": "آخر أسبوع",
+  "filterLastMonth": "آخر شهر",
+  "refreshAction": "تحديث"
 }

@@ -145,7 +145,6 @@
   "hidePassword": "Hide password",
   "phoneCopied": "Phone number copied",
   "phoneHint": "7XX XXX XXX",
-  "phoneInvalid": "Enter a valid Yemeni phone number starting with 7",
   "phoneLabel": "Phone number",
   "phoneRequired": "Enter the phone number",
   "pickupAddressTitle": "Pickup address",
@@ -227,5 +226,13 @@
   "notWeighedYet": "Not weighed yet",
   "priceNotCalculatedYet": "Not calculated yet",
   "notArrivedSenderBranchYet": "Not handed over yet",
-  "receiverBranchUnknown": "Not set yet"
+  "receiverBranchUnknown": "Not set yet",
+  "codeCopied": "Code copied",
+  "copyCode": "Copy code",
+  "notifSearch": "Search notifications...",
+  "notifFilter": "Filter notifications",
+  "filterLastDay": "Last day",
+  "filterLastWeek": "Last week",
+  "filterLastMonth": "Last month",
+  "refreshAction": "Refresh"
 }

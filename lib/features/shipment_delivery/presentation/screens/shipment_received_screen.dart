@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
 import '../../../../core/widgets/info_icon_button.dart';
@@ -45,7 +45,6 @@ class ShipmentReceivedScreen extends StatelessWidget {
       canPop: false,
       child: DeliveryScaffold(
         title: 'استلام الشحنة',
-        decorativeIcon: Icons.check_circle_outline,
         showBack: false,
         header: Text(
           task.displayShipmentNumber,
@@ -131,24 +130,7 @@ class ShipmentReceivedScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.copy_outlined,
-                        color: AppColors.secondary,
-                      ),
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: branchConfirmationCode),
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              const SnackBar(content: Text('تم نسخ الرمز')),
-                            );
-                        }
-                      },
-                    ),
+                    CopyCodeIcon(code: branchConfirmationCode),
                     InfoIconButton(
                       title: l10n.branchHandoverCode,
                       body: l10n.sameCodeNote,

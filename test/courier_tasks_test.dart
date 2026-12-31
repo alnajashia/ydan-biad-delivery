@@ -27,7 +27,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('الرئيسية'), findsOneWidget);
+    // Customer-app greeting header instead of a title bar.
+    expect(find.text('مرحباً'), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     expect(find.text('إجمالي المهام'), findsOneWidget);
     expect(find.text('المهام المنجزة'), findsOneWidget);
     expect(find.text('المهام المتبقية'), findsOneWidget);
@@ -87,7 +89,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.star_outline));
+    await tester.tap(find.text('المفضلة'));
     await tester.pumpAndSettle();
     expect(find.text('المفضلة'), findsOneWidget);
     expect(find.text('لا توجد مهام مفضلة بعد'), findsOneWidget);

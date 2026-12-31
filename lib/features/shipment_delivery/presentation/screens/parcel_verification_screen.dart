@@ -34,7 +34,6 @@ class _ParcelVerificationScreenState extends State<ParcelVerificationScreen> {
     final done = _verified.length;
     return DeliveryScaffold(
       title: 'التحقق من الطرود',
-      decorativeIcon: Icons.fact_check_outlined,
       header: Column(
         children: [
           Text(

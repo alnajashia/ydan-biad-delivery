@@ -22,10 +22,7 @@ class ProfileScreen extends StatelessWidget {
     final user = context.watch<AuthCubit>().currentUser;
     final theme = context.textTheme;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.profileTitle,
-        decorativeIcon: Icons.person_outline,
-      ),
+      appBar: AppScreenHeader(title: l10n.profileTitle),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [

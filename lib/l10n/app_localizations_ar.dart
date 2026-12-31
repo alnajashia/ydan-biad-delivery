@@ -332,9 +332,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneHint => '7XX XXX XXX';
 
   @override
-  String get phoneInvalid => 'أدخل رقم هاتف يمني صحيح يبدأ بـ 7';
-
-  @override
   String get phoneLabel => 'رقم الهاتف';
 
   @override
@@ -598,4 +595,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get receiverBranchUnknown => 'غير محدد بعد';
+
+  @override
+  String get codeCopied => 'تم نسخ الرمز';
+
+  @override
+  String get copyCode => 'نسخ الرمز';
+
+  @override
+  String get notifSearch => 'ابحث في الإشعارات...';
+
+  @override
+  String get notifFilter => 'فلترة الإشعارات';
+
+  @override
+  String get filterLastDay => 'آخر يوم';
+
+  @override
+  String get filterLastWeek => 'آخر أسبوع';
+
+  @override
+  String get filterLastMonth => 'آخر شهر';
+
+  @override
+  String get refreshAction => 'تحديث';
 }

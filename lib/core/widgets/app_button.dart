@@ -29,7 +29,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   });
 
   const AppButton.secondary({
@@ -40,7 +40,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   }) : variant = AppButtonVariant.secondary;
 
   const AppButton.turquoise({
@@ -51,7 +51,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   }) : variant = AppButtonVariant.turquoise;
 
   final String label;

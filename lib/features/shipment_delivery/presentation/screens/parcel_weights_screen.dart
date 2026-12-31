@@ -111,7 +111,6 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
     final theme = Theme.of(context);
     return DeliveryScaffold(
       title: 'اوزان الطرود',
-      decorativeIcon: Icons.scale_outlined,
       header: Column(
         children: [
           Text(

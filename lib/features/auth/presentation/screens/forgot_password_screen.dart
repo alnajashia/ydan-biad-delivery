@@ -118,9 +118,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final phone = _phone.text.trim();
     final phoneError = phone.isEmpty
         ? l10n.phoneRequired
-        : (AppValidators.normalizeYemeniPhone(phone) == null
-              ? l10n.phoneInvalid
-              : null);
+        : AppValidators.yemeniPhone(phone);
     if (phoneError != null) {
       setState(() {
         _fieldErrors['phone'] = phoneError;
@@ -222,10 +220,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.forgotPasswordTitle,
-        decorativeIcon: Icons.lock_reset_outlined,
-      ),
+      appBar: AppScreenHeader(title: l10n.forgotPasswordTitle),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),

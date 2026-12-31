@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/di/injection.dart';
@@ -7,6 +6,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/info_icon_button.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -100,10 +100,7 @@ class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
     final theme = context.textTheme;
     final code = trip.transferCode;
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'رحلة نقل بين فرعين',
-        decorativeIcon: Icons.route_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'رحلة نقل بين فرعين'),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -225,24 +222,7 @@ class _TransferTripDetailsScreenState extends State<TransferTripDetailsScreen> {
                       ],
                     ),
                   ),
-                  if (code != null)
-                    IconButton(
-                      icon: const Icon(
-                        Icons.copy_outlined,
-                        color: AppColors.secondary,
-                      ),
-                      tooltip: 'نسخ الرمز',
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: code));
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              const SnackBar(content: Text('تم نسخ الرمز')),
-                            );
-                        }
-                      },
-                    ),
+                  if (code != null) CopyCodeIcon(code: code),
                 ],
               ),
             ),

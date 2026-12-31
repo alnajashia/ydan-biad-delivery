@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_screen_header.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
 import '../../domain/entities/delivery_task.dart';
@@ -126,10 +127,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.favoritesTitle,
-        decorativeIcon: Icons.star_outline,
-      ),
+      appBar: AppScreenHeader(title: l10n.favoritesTitle),
       body: Column(
         children: [
           Padding(
@@ -139,22 +137,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               AppSpacing.lg,
               0,
             ),
-            child: TextField(
+            child: AppSearchField(
               controller: _searchCtrl,
-              decoration: InputDecoration(
-                hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'مسح البحث',
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
+              hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف',
+              query: _query,
+              onClear: () {
+                _searchCtrl.clear();
+                setState(() => _query = '');
+              },
               onChanged: (v) => setState(() => _query = v),
             ),
           ),

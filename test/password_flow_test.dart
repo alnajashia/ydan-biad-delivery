@@ -266,7 +266,10 @@ void main() {
       await tester.tap(find.text('إرسال رمز التحقق'));
       await tester.pumpAndSettle();
       expect(repo.calls, isEmpty);
-      expect(find.text('أدخل رقم هاتف يمني صحيح يبدأ بـ 7'), findsOneWidget);
+      expect(
+        find.text('رقم الهاتف ناقص، يجب أن يكون 9 أرقام'),
+        findsOneWidget,
+      );
     });
   });
 

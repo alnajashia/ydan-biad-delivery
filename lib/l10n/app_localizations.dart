@@ -698,12 +698,6 @@ abstract class AppLocalizations {
   /// **'7XX XXX XXX'**
   String get phoneHint;
 
-  /// No description provided for @phoneInvalid.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل رقم هاتف يمني صحيح يبدأ بـ 7'**
-  String get phoneInvalid;
-
   /// No description provided for @phoneLabel.
   ///
   /// In ar, this message translates to:
@@ -1195,6 +1189,54 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'غير محدد بعد'**
   String get receiverBranchUnknown;
+
+  /// No description provided for @codeCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الرمز'**
+  String get codeCopied;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ الرمز'**
+  String get copyCode;
+
+  /// No description provided for @notifSearch.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث في الإشعارات...'**
+  String get notifSearch;
+
+  /// No description provided for @notifFilter.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلترة الإشعارات'**
+  String get notifFilter;
+
+  /// No description provided for @filterLastDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر يوم'**
+  String get filterLastDay;
+
+  /// No description provided for @filterLastWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر أسبوع'**
+  String get filterLastWeek;
+
+  /// No description provided for @filterLastMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر شهر'**
+  String get filterLastMonth;
+
+  /// No description provided for @refreshAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث'**
+  String get refreshAction;
 }
 
 class _AppLocalizationsDelegate

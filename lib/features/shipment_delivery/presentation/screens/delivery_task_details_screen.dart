@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/di/injection.dart';
@@ -9,6 +8,7 @@ import '../../../../core/reference/reference_data.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/courier_shell_scope.dart';
@@ -382,21 +382,6 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
         title: task.isPickup
             ? l10n.detailsPickupTitle
             : l10n.detailsDeliveryTitle,
-        decorativeIcon: Icons.inventory_2_outlined,
-        actions: [
-          if (store != null)
-            IconButton(
-              icon: Icon(
-                store.isFavorite(task.id) ? Icons.star : Icons.star_border,
-                color: store.isFavorite(task.id) ? AppColors.primary : null,
-              ),
-              tooltip: l10n.favoritesTitle,
-              onPressed: () async {
-                await store.toggleFavorite(task.id);
-                if (mounted) setState(() {});
-              },
-            ),
-        ],
       ),
       body: _loading
           ? const AppLoading()
@@ -410,7 +395,16 @@ class _DeliveryTaskDetailsScreenState extends State<DeliveryTaskDetailsScreen> {
                 AppSpacing.lg,
               ),
               children: [
-                _SummaryCard(task: task),
+                _SummaryCard(
+                  task: task,
+                  isFavorite: store?.isFavorite(task.id) ?? false,
+                  onToggleFavorite: store == null
+                      ? null
+                      : () async {
+                          await store.toggleFavorite(task.id);
+                          if (mounted) setState(() {});
+                        },
+                ),
                 if (task.isCollectedPickup) ...[
                   const SizedBox(height: AppSpacing.lg),
                   _BranchCodeCard(task: task),
@@ -674,24 +668,7 @@ class _BranchCodeCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (code != null)
-                IconButton(
-                  icon: const Icon(
-                    Icons.copy_outlined,
-                    color: AppColors.secondary,
-                  ),
-                  tooltip: 'نسخ الرمز',
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: code));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(content: Text('تم نسخ الرمز')),
-                        );
-                    }
-                  },
-                ),
+              if (code != null) CopyCodeIcon(code: code),
               const InfoIconButton(
                 title: 'رمز الفرع',
                 body:
@@ -707,9 +684,18 @@ class _BranchCodeCard extends StatelessWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.task});
+  const _SummaryCard({
+    required this.task,
+    this.isFavorite = false,
+    this.onToggleFavorite,
+  });
 
   final DeliveryTask task;
+
+  /// Favorite star lives in this card, not the header
+  /// (Ahmed, 2026-12-31: no far-left header icons).
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -746,6 +732,16 @@ class _SummaryCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onToggleFavorite != null)
+                IconButton(
+                  icon: Icon(
+                    isFavorite ? Icons.star : Icons.star_border,
+                    color: isFavorite ? AppColors.primary : null,
+                  ),
+                  tooltip: l10n.favoritesTitle,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onToggleFavorite,
+                ),
             ],
           ),
           if (task.parcels.isNotEmpty) ...[
