@@ -57,7 +57,7 @@ void main() {
       'status': 'scheduled',
       'shipments': [],
     });
-    expect(trip.displayTripNumber, 'رقم الرحلة غير متوفر بعد');
+    expect(trip.displayTripNumber, 'رمز الرحلة غير متوفر بعد');
     expect(trip.displayTripNumber, isNot(contains('99')));
   });
 }

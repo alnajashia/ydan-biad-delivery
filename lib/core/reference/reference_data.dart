@@ -130,7 +130,7 @@ class ReferenceData {
       ),
       ReferenceStatusLabel(
         code: 'in_transit',
-        labelAr: 'في الطريق إلى فرع التسليم',
+        labelAr: 'في طريقها إلى فرع التسليم',
         labelEn: 'On Its Way to the Delivery Branch',
       ),
       ReferenceStatusLabel(

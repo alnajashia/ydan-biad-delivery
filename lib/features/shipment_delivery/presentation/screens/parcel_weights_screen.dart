@@ -190,6 +190,13 @@ class _ParcelWeightsScreenState extends State<ParcelWeightsScreen> {
                               color: context.colors.onSurfaceVariant,
                             ),
                           ),
+                          Text(
+                            'عدد العناصر: ${widget.task.parcels[i].itemCount}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: context.colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       ),
                     ),

@@ -833,7 +833,7 @@ abstract class AppLocalizations {
   /// No description provided for @shipmentNumber.
   ///
   /// In ar, this message translates to:
-  /// **'رقم الشحنة'**
+  /// **'رمز الشحنة'**
   String get shipmentNumber;
 
   /// No description provided for @shippingChargeLabel.
@@ -917,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusInTransit.
   ///
   /// In ar, this message translates to:
-  /// **'في الطريق إلى فرع التسليم'**
+  /// **'في طريقها إلى فرع التسليم'**
   String get statusInTransit;
 
   /// No description provided for @statusOnHold.

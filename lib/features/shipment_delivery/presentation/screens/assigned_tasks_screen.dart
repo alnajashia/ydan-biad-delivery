@@ -261,7 +261,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
             ),
             child: AppSearchField(
               controller: _searchCtrl,
-              hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف أو الفرع',
+              hintText: 'ابحث برمز الشحنة أو الاسم أو الهاتف أو الفرع',
               query: _query,
               onClear: () {
                 _searchCtrl.clear();

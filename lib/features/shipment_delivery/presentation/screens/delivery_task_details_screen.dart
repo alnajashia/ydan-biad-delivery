@@ -1013,19 +1013,21 @@ class _InfoRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: theme.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
+          SizedBox(
+            width: 140,
+            child: Text(
+              label,
+              style: theme.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          Flexible(
+          Expanded(
             child: Text(
               value,
-              textAlign: TextAlign.end,
+              textAlign: TextAlign.start,
               style: theme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),

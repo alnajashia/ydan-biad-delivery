@@ -410,7 +410,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get senderBranchLabel => 'فرع الإرسال';
 
   @override
-  String get shipmentNumber => 'رقم الشحنة';
+  String get shipmentNumber => 'رمز الشحنة';
 
   @override
   String get shippingChargeLabel => 'سعر الشحن (المسار + الوزن)';
@@ -452,7 +452,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusCancelled => 'ملغاة';
 
   @override
-  String get statusInTransit => 'في الطريق إلى فرع التسليم';
+  String get statusInTransit => 'في طريقها إلى فرع التسليم';
 
   @override
   String get statusOnHold => 'معلقة';
@@ -517,8 +517,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendCodeButton => 'إرسال رمز التحقق';
 
   @override
-  String get resetCodeSent =>
-      'تم إرسال رمز التحقق إلى رقم هاتفك';
+  String get resetCodeSent => 'تم إرسال رمز التحقق إلى رقم هاتفك';
 
   @override
   String get changePhoneNumber => 'تغيير الرقم';
