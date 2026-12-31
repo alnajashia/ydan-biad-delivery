@@ -6,7 +6,10 @@ import '../../domain/repositories/notifications_repository.dart';
 
 part 'notifications_state.dart';
 
-/// The courier's notifications: list, mark-one-read, mark-all-read.
+/// The courier's notifications. Entering the screen marks
+/// everything read automatically, exactly like the customer
+/// app (Ahmed, 2026-12-30/31): no mark-all button, no per-row
+/// mark-read button anywhere.
 class NotificationsCubit extends Cubit<NotificationsState> {
   NotificationsCubit(this._repository) : super(const NotificationsLoading());
 
@@ -30,6 +33,21 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         NotificationsLoaded(items: page.items, unreadCount: page.unreadCount),
       ),
     );
+    await _markAllReadAutomatically();
+  }
+
+  /// Unread count for the home bell / tab badge, without
+  /// marking anything read (only entering the screen does).
+  Future<int> peekUnreadCount() async {
+    final result = await _repository.notifications();
+    return result.fold((_) => 0, (page) => page.unreadCount);
+  }
+
+  Future<void> _markAllReadAutomatically() async {
+    final current = state;
+    if (current is NotificationsLoaded && current.unreadCount > 0) {
+      await markAllRead();
+    }
   }
 
   Future<void> refresh() async {
@@ -47,6 +65,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         NotificationsLoaded(items: page.items, unreadCount: page.unreadCount),
       ),
     );
+    await _markAllReadAutomatically();
   }
 
   Future<void> markRead(int id) async {

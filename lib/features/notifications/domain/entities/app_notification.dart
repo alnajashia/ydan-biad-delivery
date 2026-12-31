@@ -17,6 +17,21 @@ class AppNotification {
   final bool isRead;
   final DateTime? createdAt;
 
+  /// Every labelled code in the body, in order, de-duplicated
+  /// (customer app, Ahmed 2026-12-30): anchored to a «رمز …:»
+  /// label so phone numbers are never mistaken for a code; the
+  /// list shows only a copy icon beside each code.
+  List<String> get codes {
+    final pattern = RegExp(
+      r'رمز[^:：\n]{0,40}[:：]\s*([A-Za-z0-9][A-Za-z0-9-]{3,})',
+    );
+    final seen = <String>{};
+    return [
+      for (final match in pattern.allMatches(body))
+        if (seen.add(match.group(1)!)) match.group(1)!,
+    ];
+  }
+
   AppNotification copyWith({bool? isRead}) => AppNotification(
     id: id,
     title: title,

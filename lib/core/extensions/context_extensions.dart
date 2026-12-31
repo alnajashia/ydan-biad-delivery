@@ -16,16 +16,12 @@ extension ContextX on BuildContext {
   /// light mode, a translucent brand wash over the dark surface in
   /// dark mode (a fixed pale box under near-white dark text was the
   /// white-on-white bug of item 32).
-  Color get primaryTint => isDark
-      ? AppColors.primary.withValues(alpha: 0.18)
-      : AppColors.primaryLight;
-  Color get secondaryTint => isDark
-      ? AppColors.secondary.withValues(alpha: 0.18)
-      : AppColors.secondaryLight;
+  Color get primaryTint => AppColors.primaryTint(Theme.of(this).brightness);
+  Color get secondaryTint => AppColors.secondaryTint(Theme.of(this).brightness);
 
   /// Text/icon colour that reads on [secondaryTint] in both modes.
   Color get onSecondaryTint =>
-      isDark ? AppColors.secondary : AppColors.secondaryTextOnLight;
+      isDark ? AppColors.secondaryLight : AppColors.secondaryTextOnLight;
   Size get screenSize => MediaQuery.sizeOf(this);
   double get screenWidth => MediaQuery.sizeOf(this).width;
   double get screenHeight => MediaQuery.sizeOf(this).height;
