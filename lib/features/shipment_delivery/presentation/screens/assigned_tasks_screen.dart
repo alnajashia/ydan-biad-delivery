@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -248,11 +249,7 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
     final items = _filtered;
     final trips = _filteredTrips;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.assignedTasksTitle,
-        showBack: false,
-        decorativeIcon: Icons.assignment_outlined,
-      ),
+      appBar: AppScreenHeader(title: l10n.assignedTasksTitle, showBack: false),
       body: Column(
         children: [
           Padding(
@@ -262,22 +259,14 @@ class _AssignedTasksScreenState extends State<AssignedTasksScreen> {
               AppSpacing.lg,
               0,
             ),
-            child: TextField(
+            child: AppSearchField(
               controller: _searchCtrl,
-              decoration: InputDecoration(
-                hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف أو الفرع',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'مسح البحث',
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
+              hintText: 'ابحث برقم الشحنة أو الاسم أو الهاتف أو الفرع',
+              query: _query,
+              onClear: () {
+                _searchCtrl.clear();
+                setState(() => _query = '');
+              },
               onChanged: (v) => setState(() => _query = v),
             ),
           ),

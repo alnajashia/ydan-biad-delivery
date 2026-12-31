@@ -8,7 +8,6 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../data/datasources/courier_task_store.dart';
@@ -36,6 +35,8 @@ class CourierHomeScreen extends StatefulWidget {
     this.repository,
     this.store,
     this.onShowAllTasks,
+    this.onShowNotifications,
+    this.unreadNotifications = 0,
   });
 
   /// Injectable for tests; defaults to the DI-registered repository.
@@ -46,6 +47,13 @@ class CourierHomeScreen extends StatefulWidget {
 
   /// Opens the assigned-tasks tab (wired by the shell).
   final VoidCallback? onShowAllTasks;
+
+  /// Opens the notifications tab (the greeting bell, wired by
+  /// the shell like the customer app's home bell).
+  final VoidCallback? onShowNotifications;
+
+  /// Unread count for the bell badge (0 hides it).
+  final int unreadNotifications;
 
   @override
   State<CourierHomeScreen> createState() => _CourierHomeScreenState();
@@ -162,160 +170,283 @@ class _CourierHomeScreenState extends State<CourierHomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// «مرحباً» + first and last name only, no comma — the
+  /// customer app's home greeting (Ahmed, 2026-12-30/31).
+  String _greeting(String? fullName) {
+    final parts = (fullName ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'مرحباً';
+    final name = parts.length == 1
+        ? parts.first
+        : '${parts.first} ${parts.last}';
+    return 'مرحباً $name';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final current = _currentTask;
+    final user = context.watch<AuthCubit?>()?.currentUser;
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: l10n.homeTitle,
-        showBack: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.star_outline),
-            tooltip: l10n.favoritesTitle,
-            onPressed: _openFavorites,
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: l10n.logoutButton,
-            onPressed: () => context.read<AuthCubit>().logout(),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const AppLoading()
-          : _error != null
-          ? AppErrorView(message: _error!, onRetry: _load)
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Greeting at the far right, notifications bell in
+            // a circle at the far left — exactly the customer
+            // app's home header. No other header icons.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.lg,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: Row(
                 children: [
-                  Row(
+                  Expanded(
+                    child: Text(
+                      _greeting(user?.fullName),
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.headlineMedium?.copyWith(
+                        fontSize: 19,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      Expanded(
-                        child: _CountCard(
-                          label: l10n.homeTotalTasks,
-                          value: _total,
-                          icon: Icons.assignment_outlined,
-                          color: AppColors.primary,
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: context.colors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: context.theme.dividerColor),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: _CountCard(
-                          label: l10n.homeDoneTasks,
-                          value: _done,
-                          icon: Icons.check_circle_outline,
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: _CountCard(
-                          label: l10n.homeRemainingTasks,
-                          value: _remaining,
-                          icon: Icons.pending_actions_outlined,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    l10n.homeCurrentTask,
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (current != null)
-                    TaskCard(
-                      task: current,
-                      store: _store,
-                      onTap: () => _openTask(current),
-                      onFavoriteChanged: () => setState(() {}),
-                    )
-                  else
-                    DeliveryCard(
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.inbox_outlined,
-                            color: context.colors.onSurfaceVariant,
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.notifications_outlined,
+                            size: 22,
                           ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: Text(l10n.homeNoCurrentTask)),
-                        ],
+                          tooltip: l10n.navNotifications,
+                          onPressed: widget.onShowNotifications,
+                        ),
                       ),
-                    ),
-                  for (final trip in _transferTrips.where(
-                    (t) => t.isActive,
-                  )) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    TransferTripCard(
-                      trip: trip,
-                      onTap: () async {
-                        if (_opening) return;
-                        _opening = true;
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => TransferTripDetailsScreen(
-                              trip: trip,
-                              repository: widget.repository,
-                              store: _store,
+                      if (widget.unreadNotifications > 0)
+                        PositionedDirectional(
+                          top: -2,
+                          end: -2,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 20,
+                              minHeight: 20,
                             ),
-                          ),
-                        );
-                        _opening = false;
-                        if (mounted) _load();
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  InkWell(
-                    borderRadius: AppRadius.borderLg,
-                    onTap: _openFavorites,
-                    child: DeliveryCard(
-                      child: Row(
-                        children: [
-                          const Icon(Icons.star, color: AppColors.primary),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
                             child: Text(
-                              l10n.favoritesTitle,
-                              style: context.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                              widget.unreadNotifications > 9
+                                  ? '9+'
+                                  : '${widget.unreadNotifications}',
+                              style: const TextStyle(
+                                color: AppColors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
                               ),
                             ),
                           ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const AppLoading()
+                  : _error != null
+                  ? AppErrorView(message: _error!, onRetry: _load)
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.sm,
+                          AppSpacing.page,
+                          AppSpacing.xxl,
+                        ),
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _CountCard(
+                                  label: l10n.homeTotalTasks,
+                                  value: _total,
+                                  icon: Icons.assignment_outlined,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: _CountCard(
+                                  label: l10n.homeDoneTasks,
+                                  value: _done,
+                                  icon: Icons.check_circle_outline,
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: _CountCard(
+                                  label: l10n.homeRemainingTasks,
+                                  value: _remaining,
+                                  icon: Icons.pending_actions_outlined,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
                           Text(
-                            '${_store.favorites.length}',
-                            style: context.textTheme.titleSmall?.copyWith(
-                              color: AppColors.primary,
+                            l10n.homeCurrentTask,
+                            style: context.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          Icon(
-                            Icons.arrow_forward_ios,
-                            size: 16,
-                            color: context.colors.onSurfaceVariant,
+                          const SizedBox(height: AppSpacing.sm),
+                          if (current != null)
+                            TaskCard(
+                              task: current,
+                              store: _store,
+                              onTap: () => _openTask(current),
+                              onFavoriteChanged: () => setState(() {}),
+                            )
+                          else
+                            DeliveryCard(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.inbox_outlined,
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(child: Text(l10n.homeNoCurrentTask)),
+                                ],
+                              ),
+                            ),
+                          for (final trip in _transferTrips.where(
+                            (t) => t.isActive,
+                          )) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            TransferTripCard(
+                              trip: trip,
+                              onTap: () async {
+                                if (_opening) return;
+                                _opening = true;
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => TransferTripDetailsScreen(
+                                      trip: trip,
+                                      repository: widget.repository,
+                                      store: _store,
+                                    ),
+                                  ),
+                                );
+                                _opening = false;
+                                if (mounted) _load();
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
+                          InkWell(
+                            borderRadius: AppRadius.borderLg,
+                            onTap: _openFavorites,
+                            child: DeliveryCard(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.star,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.favoritesTitle,
+                                      style: context.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_store.favorites.length}',
+                                    style: context.textTheme.titleSmall
+                                        ?.copyWith(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_forward_ios,
+                                    size: 16,
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.onShowAllTasks != null) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            TextButton(
+                              onPressed: widget.onShowAllTasks,
+                              child: Text(l10n.assignedTasksTitle),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
+                          InkWell(
+                            borderRadius: AppRadius.borderLg,
+                            onTap: () => context.read<AuthCubit?>()?.logout(),
+                            child: DeliveryCard(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.logout,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.logoutButton,
+                                      style: context.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  if (widget.onShowAllTasks != null) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    TextButton(
-                      onPressed: widget.onShowAllTasks,
-                      child: Text(l10n.assignedTasksTitle),
-                    ),
-                  ],
-                ],
-              ),
             ),
+          ],
+        ),
+      ),
     );
   }
 }

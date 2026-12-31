@@ -21,7 +21,6 @@ class DeliveryScaffold extends StatelessWidget {
     this.header,
     this.bottom,
     this.showBack = true,
-    this.decorativeIcon = parcelTileIcon,
   });
 
   final String title;
@@ -29,10 +28,6 @@ class DeliveryScaffold extends StatelessWidget {
   final Widget? header;
   final Widget? bottom;
   final bool showBack;
-
-  /// Small decorative icon at the header's far end edge,
-  /// shown only when it fits beside the centred title.
-  final IconData? decorativeIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +37,11 @@ class DeliveryScaffold extends StatelessWidget {
     final surface = context.colors.surface;
     return Scaffold(
       backgroundColor: surface,
-      // Ahmed's one-row header (2026-12-29): back at the start
-      // edge, title centred, small icon at the far end edge —
-      // never a back row above a title row.
+      // Ahmed's one-row header (2026-12-31): back at the start
+      // edge, title centred, nothing at the far-left edge.
       appBar: AppScreenHeader(
         title: title,
         showBack: showBack,
-        decorativeIcon: decorativeIcon,
         backgroundColor: surface,
       ),
       body: SafeArea(
@@ -219,10 +212,7 @@ class _FullMapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'الموقع على الخريطة',
-        decorativeIcon: Icons.map_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'الموقع على الخريطة'),
       body: Directionality(
         textDirection: TextDirection.ltr,
         child: FlutterMap(

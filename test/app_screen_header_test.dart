@@ -5,11 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_delivery/core/theme/app_theme.dart';
 import 'package:ydan_biad_delivery/core/widgets/app_screen_header.dart';
 
-/// Ahmed's header rule (2026-12-29): every screen header is ONE
-/// row — back button at the start edge (right in Arabic RTL),
-/// title centred, small decorative icon at the far end edge
-/// (left in RTL) only when it fits. Never a back row above a
-/// title row.
+/// Ahmed's header rule (2026-12-31): every screen header is ONE
+/// row — back button at the start edge (right in Arabic RTL)
+/// and title centred, with NOTHING at the far-left edge: no
+/// decorative icon and no header actions anywhere.
 void main() {
   Future<void> pumpHeader(
     WidgetTester tester,
@@ -35,91 +34,42 @@ void main() {
   final back = find.byKey(const ValueKey('app-screen-header-back'));
   final icon = find.byKey(const ValueKey('app-screen-header-icon'));
 
-  testWidgets('pushed screen: back right, title centred, icon left, '
-      'all in one row', (tester) async {
-    await pumpHeader(
-      tester,
-      const AppScreenHeader(
-        title: 'تفاصيل الرحلة',
-        decorativeIcon: Icons.local_shipping_outlined,
-      ),
-    );
+  testWidgets('pushed screen: back right, title centred, nothing '
+      'at the far-left edge, all in one row', (tester) async {
+    await pumpHeader(tester, const AppScreenHeader(title: 'تفاصيل الرحلة'));
 
     final titleCentre = tester.getCenter(title);
     final backCentre = tester.getCenter(back);
-    final iconCentre = tester.getCenter(icon);
 
-    // Title geometrically centred on the 360-wide screen.
     expect(titleCentre.dx, closeTo(180, 1));
-    // Back at the start edge (right in RTL), icon at the far
-    // end edge (left in RTL).
     expect(backCentre.dx, greaterThan(titleCentre.dx));
     expect(backCentre.dx, greaterThan(300));
-    expect(iconCentre.dx, lessThan(titleCentre.dx));
-    expect(iconCentre.dx, lessThan(60));
-    // One row: same vertical centre, header height is one bar.
+    // No far-left icon of any kind.
+    expect(icon, findsNothing);
+    expect(find.byType(IconButton), findsOneWidget);
     expect(backCentre.dy, closeTo(titleCentre.dy, 1));
-    expect(iconCentre.dy, closeTo(titleCentre.dy, 1));
     expect(tester.getSize(find.byType(AppScreenHeader)).height, 64);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tab screen: no back button, title still centred', (
-    tester,
-  ) async {
+  testWidgets('tab screen: no back button, title still centred, '
+      'no far-left icon', (tester) async {
     await pumpHeader(
       tester,
-      const AppScreenHeader(
-        title: 'حسابي',
-        showBack: false,
-        decorativeIcon: Icons.person_outline,
-      ),
+      const AppScreenHeader(title: 'حسابي', showBack: false),
     );
 
     expect(back, findsNothing);
     expect(tester.getCenter(title).dx, closeTo(180, 1));
-    expect(icon, findsOneWidget);
-  });
-
-  testWidgets('functional actions replace the decorative icon and '
-      'the title stays centred', (tester) async {
-    await pumpHeader(
-      tester,
-      AppScreenHeader(
-        title: 'الإشعارات',
-        decorativeIcon: Icons.notifications_none,
-        actions: [
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {},
-          ),
-          IconButton(
-            tooltip: 'تحديد الكل كمقروء',
-            icon: const Icon(Icons.done_all),
-            onPressed: () {},
-          ),
-        ],
-      ),
-    );
-
     expect(icon, findsNothing);
-    expect(find.byTooltip('تحديث'), findsOneWidget);
-    expect(find.byTooltip('تحديد الكل كمقروء'), findsOneWidget);
-    // Actions sit at the end edge (left in RTL).
-    expect(tester.getCenter(find.byTooltip('تحديث')).dx, lessThan(180));
-    expect(tester.getCenter(title).dx, closeTo(180, 1));
-    expect(tester.takeException(), isNull);
+    expect(find.byType(IconButton), findsNothing);
   });
 
-  testWidgets('narrow width removes the decorative icon instead of '
-      'crowding the title', (tester) async {
+  testWidgets('narrow width: title stays centred, back stays, '
+      'still no far-left icon', (tester) async {
     await pumpHeader(
       tester,
-      const AppScreenHeader(
-        title: 'التحقق من الشحنات',
-        decorativeIcon: Icons.fact_check_outlined,
-      ),
+      const AppScreenHeader(title: 'التحقق من الشحنات'),
       width: 320,
     );
 
@@ -179,7 +129,12 @@ void main() {
     // DeliveryScaffold in delivery_chrome.dart.
     const noHeaderBar = {
       'lib/features/auth/presentation/screens/login_screen.dart',
+      // Flat login layout (logo + title + form, no header bar).
+      'lib/features/auth/presentation/widgets/auth_card.dart',
       'lib/features/auth/presentation/screens/courier_shell.dart',
+      // Home carries the customer greeting + bell row instead
+      // of a header bar (Ahmed, 2026-12-31).
+      'lib/features/shipment_delivery/presentation/screens/courier_home_screen.dart',
       'lib/app.dart',
     };
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -206,9 +161,9 @@ void main() {
       }
     }
     expect(offenders, isEmpty);
-    // Home + assigned tasks + notifications tabs, favorites,
+    // Assigned tasks + notifications tabs, favorites,
     // task details, transfer-trip details, profile,
     // change/forgot password, DeliveryScaffold, full-screen map.
-    expect(headers, 11);
+    expect(headers, 10);
   });
 }

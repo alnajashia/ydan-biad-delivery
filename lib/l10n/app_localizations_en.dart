@@ -331,10 +331,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '7XX XXX XXX';
 
   @override
-  String get phoneInvalid =>
-      'Enter a valid Yemeni phone number starting with 7';
-
-  @override
   String get phoneLabel => 'Phone number';
 
   @override
@@ -598,4 +594,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiverBranchUnknown => 'Not set yet';
+
+  @override
+  String get codeCopied => 'Code copied';
+
+  @override
+  String get copyCode => 'Copy code';
+
+  @override
+  String get notifSearch => 'Search notifications...';
+
+  @override
+  String get notifFilter => 'Filter notifications';
+
+  @override
+  String get filterLastDay => 'Last day';
+
+  @override
+  String get filterLastWeek => 'Last week';
+
+  @override
+  String get filterLastMonth => 'Last month';
+
+  @override
+  String get refreshAction => 'Refresh';
 }
