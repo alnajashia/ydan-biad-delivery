@@ -179,6 +179,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('لم يحسب بعد'), findsNWidgets(2));
+    // The retry card sits below the fold now.
+    await tester.scrollUntilVisible(find.text('إعادة حساب السعر'), 200);
     expect(find.text('إعادة حساب السعر'), findsOneWidget);
     expect(find.textContaining('لم يحسب السعر بعد'), findsOneWidget);
     expect(find.text('0 ريال'), findsNothing);

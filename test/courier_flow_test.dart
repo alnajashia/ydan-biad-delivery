@@ -150,12 +150,14 @@ void main() {
 
     expect(find.text('اتصال'), findsOneWidget);
     expect(find.text('واتساب'), findsOneWidget);
-    expect(find.text('عرض على الخريطة'), findsOneWidget);
     expect(find.text('عبدالله جعفر'), findsWidgets);
     // Pickup party = the sender: his number, never the recipient's.
     expect(find.text('711222333'), findsOneWidget);
     expect(find.text('777123456'), findsNothing);
     expect(find.text('2026-12-04 - صباحاً'), findsOneWidget);
+    // The address/map card sits below the fold now.
+    await tester.scrollUntilVisible(find.text('عرض على الخريطة'), 200);
+    expect(find.text('عرض على الخريطة'), findsOneWidget);
   });
 
   testWidgets('tapping a parcel opens its details', (tester) async {
