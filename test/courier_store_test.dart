@@ -232,9 +232,16 @@ void main() {
       expect(cached.hasCoordinates, isTrue);
 
       // Merging live tasks keeps each id once.
-      final merged = reloaded.mergedWith([pickupTask()]);
+      final merged = reloaded.mergedWith([pickupTask(), deliveryTask()]);
       expect(merged.map((t) => t.id).toSet(), {12525, 12526});
       expect(merged, hasLength(2));
+
+      // A pre-start task absent from a complete live list was
+      // deleted/cancelled/reassigned (soft-delete model,
+      // 2027-01-01): it leaves the merged list instead of
+      // lingering as «لم تُنجز» from the cache.
+      final afterDelete = reloaded.mergedWith([pickupTask()]);
+      expect(afterDelete.map((t) => t.id), [12525]);
     });
   });
 }

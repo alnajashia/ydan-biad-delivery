@@ -75,12 +75,15 @@ class CourierRemoteDataSource {
     bool isTransfer(Map<String, dynamic> e) =>
         e['kind'] == 'branch_transfer_trip' ||
         e['task_kind'] == 'branch_transfer_trip';
+    // Shipments/trips are soft-deleted on the server: a row
+    // carrying `deleted_at` never enters the courier's lists,
+    // counts or search, even if a payload still carries it.
     final items = rawMaps
-        .where((e) => !isTransfer(e))
+        .where((e) => !isTransfer(e) && e['deleted_at'] == null)
         .map(DeliveryTask.fromJson)
         .toList();
     final transferTrips = rawMaps
-        .where(isTransfer)
+        .where((e) => isTransfer(e) && e['deleted_at'] == null)
         .map(BranchTransferTripTask.fromJson)
         .toList();
     final rawCounts = map['counts'];
