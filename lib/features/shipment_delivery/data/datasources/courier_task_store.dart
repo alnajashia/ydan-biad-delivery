@@ -86,6 +86,26 @@ class CourierTaskStore {
           t.withFallbackFrom(cachedById[t.id] ?? t),
     ];
     final liveIds = {for (final t in live) t.id};
+    // A pre-start task («عند المرسل» pickup / «في فرع التسليم»
+    // delivery) absent from a COMPLETE live list was deleted
+    // (soft delete), cancelled or reassigned before the courier
+    // took custody: it must leave his lists, counts and search,
+    // never linger as «لم تُنجز» from the on-device cache — the
+    // same rule transfer trips already follow. Custody
+    // (`to_source_branch`), out-for-delivery, on-hold and
+    // terminal tasks stay as history/state by absence.
+    bool vanishedPreStart(DeliveryTask t) =>
+        liveIsComplete &&
+        !liveIds.contains(t.id) &&
+        (t.status == ShipmentStatus.awaitingPickup ||
+            t.status == ShipmentStatus.atDestinationBranch);
+    if (_cached.any(vanishedPreStart)) {
+      final dropped = _cached.where(vanishedPreStart).map((t) => t.id).toSet();
+      _cached = _cached.where((t) => !dropped.contains(t.id)).toList();
+      _favorites.removeAll(dropped);
+      _inProgress.removeAll(dropped);
+      _completed.removeAll(dropped);
+    }
     final past = _cached.where((t) => !liveIds.contains(t.id));
     return [...mergedLive, ...past];
   }
@@ -276,10 +296,9 @@ class CourierTaskStore {
       if (decoded is List) {
         return decoded
             .whereType<Map>()
-            .map(
-              (e) =>
-                  BranchTransferTripTask.fromJson(Map<String, dynamic>.from(e)),
-            )
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((e) => e['deleted_at'] == null)
+            .map(BranchTransferTripTask.fromJson)
             .toList();
       }
     } catch (_) {}
@@ -294,7 +313,9 @@ class CourierTaskStore {
       if (decoded is List) {
         return decoded
             .whereType<Map>()
-            .map((e) => DeliveryTask.fromJson(Map<String, dynamic>.from(e)))
+            .map((e) => Map<String, dynamic>.from(e))
+            .where((e) => e['deleted_at'] == null)
+            .map(DeliveryTask.fromJson)
             .toList();
       }
     } catch (_) {}
